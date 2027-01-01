@@ -1,6 +1,7 @@
 #include "benchmark/benchmark_api.h"
 #include "benchmark/utils.h"
 
+#include <array>
 #include <cstdint>
 
 namespace
@@ -21,8 +22,8 @@ struct BitRef
 public:
     [[nodiscard]] static BitRef Make()
     {
-        static unsigned char arr[2] = {};
-        const BitRef b(1, arr[0]);
+        static std::array<unsigned char, 2U> arr{};
+        const BitRef b(1, arr[0U]);
         return b;
     }
 
@@ -43,7 +44,7 @@ struct BigConstMember
 {
     explicit BigConstMember() : value(), padding() {}
     const int value;
-    int padding[16];
+    std::array<int, 16U> padding{};
 };
 
 // DoNotOptimize is typically reached through a deduced non-const reference,
@@ -60,24 +61,24 @@ int main(int argc, char* argv[])
 
     // this test verifies compilation of DoNotOptimize() for some types
 
-    char buffer1[1] = "";
+    std::array<char, 1U> buffer1{};
     benchmark::DoNotOptimize(buffer1);
 
-    char buffer2[2] = "";
+    std::array<char, 2U> buffer2{};
     benchmark::DoNotOptimize(buffer2);
 
-    char buffer3[3] = "";
+    std::array<char, 3U> buffer3{};
     benchmark::DoNotOptimize(buffer3);
 
-    char buffer8[8] = "";
+    std::array<char, 8U> buffer8{};
     benchmark::DoNotOptimize(buffer8);
 
-    char buffer20[20] = "";
+    std::array<char, 20U> buffer20{};
     benchmark::DoNotOptimize(buffer20);
 
-    char buffer1024[1024] = "";
+    std::array<char, 1024U> buffer1024{};
     benchmark::DoNotOptimize(buffer1024);
-    char* bptr{ &buffer1024[0] };
+    char* bptr{ buffer1024.data() };
     benchmark::DoNotOptimize(bptr);
 
     int x{ 123 };

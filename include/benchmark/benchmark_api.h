@@ -26,6 +26,7 @@
 #include "benchmark/statistics.h"
 #include "benchmark/types.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -38,7 +39,7 @@
 namespace benchmark
 {
 
-    const char kDefaultMinTimeStr[]{ "0.5s" };
+    const std::array<char, 5U> kDefaultMinTimeStr{ "0.5s" };
 
     BENCHMARK_EXPORT void MaybeReenterWithoutASLR(const int argc, char** const argv);
 

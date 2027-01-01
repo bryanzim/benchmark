@@ -18,6 +18,8 @@
 #include "benchmark/benchmark_api.h"
 #include "benchmark/macros.h"
 
+#include <array>
+
 #if defined(__clang__)
 #define BENCHMARK_DISABLE_COUNTER_WARNING                              \
     _Pragma("GCC diagnostic push")                                     \
@@ -254,26 +256,26 @@ BENCHMARK_RESTORE_COUNTER_WARNING
     BENCHMARK_TEMPLATE_PRIVATE_DECLARE_F(BaseClass, Method, __VA_ARGS__) \
     void BENCHMARK_PRIVATE_CONCAT_NAME(BaseClass, Method)::BenchmarkCase
 
-#define BENCHMARK_MAIN()                                            \
-    int main(int argc, char** argv)                                 \
-    {                                                               \
-        benchmark::MaybeReenterWithoutASLR(argc, argv);             \
-        char arg0_default[]{ "benchmark" };                         \
-        char* args_default = reinterpret_cast<char*>(arg0_default); \
-        if (!argv)                                                  \
-        {                                                           \
-            argc = 1;                                               \
-            argv = &args_default;                                   \
-        }                                                           \
-        ::benchmark::Initialize(&argc, argv);                       \
-        if (::benchmark::ReportUnrecognizedArguments(argc, argv))   \
-        {                                                           \
-            return 1;                                               \
-        }                                                           \
-        ::benchmark::RunSpecifiedBenchmarks();                      \
-        ::benchmark::Shutdown();                                    \
-        return 0;                                                   \
-    }                                                               \
+#define BENCHMARK_MAIN()                                          \
+    int main(int argc, char** argv)                               \
+    {                                                             \
+        benchmark::MaybeReenterWithoutASLR(argc, argv);           \
+        std::array<char, 10U> arg0_default{ "benchmark" };        \
+        char* args_default{ arg0_default.data() };                \
+        if (!argv)                                                \
+        {                                                         \
+            argc = 1;                                             \
+            argv = &args_default;                                 \
+        }                                                         \
+        ::benchmark::Initialize(&argc, argv);                     \
+        if (::benchmark::ReportUnrecognizedArguments(argc, argv)) \
+        {                                                         \
+            return 1;                                             \
+        }                                                         \
+        ::benchmark::RunSpecifiedBenchmarks();                    \
+        ::benchmark::Shutdown();                                  \
+        return 0;                                                 \
+    }                                                             \
     int main(BENCHMARK_UNUSED int argc, BENCHMARK_UNUSED char** argv)
 
 #endif // BENCHMARK_REGISTRATION_H_

@@ -3,6 +3,7 @@
 
 #include "internal_macros.h"
 
+#include <array>
 #include <cstddef>
 
 namespace benchmark
@@ -28,6 +29,12 @@ namespace benchmark
         template <typename T, std::size_t N>
         char (&ArraySizeHelper(const T (&array)[N]))[N];
 #endif
+
+        template <typename T, std::size_t N>
+        char (&ArraySizeHelper(std::array<T, N>& array))[N];
+
+        template <typename T, std::size_t N>
+        char (&ArraySizeHelper(const std::array<T, N>& array))[N];
 
 #define arraysize(array) (sizeof(::benchmark::internal::ArraySizeHelper(array)))
 

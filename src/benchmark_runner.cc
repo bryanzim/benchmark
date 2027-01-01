@@ -86,7 +86,7 @@ namespace benchmark
 
             constexpr IterationCount kMaxIterations{ 1000000000000 };
             const double kDefaultMinTime{
-                std::strtod(::benchmark::kDefaultMinTimeStr, /*p_end*/ nullptr)
+                std::strtod(::benchmark::kDefaultMinTimeStr.data(), /*p_end*/ nullptr)
             };
 
             [[nodiscard]] BenchmarkReporter::Run CreateRunReport(
