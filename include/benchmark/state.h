@@ -291,7 +291,7 @@ namespace benchmark
 
     struct State::StateIterator
     {
-        struct BENCHMARK_UNUSED Value
+        struct Value
         {
         };
         using iterator_category = std::forward_iterator_tag;

@@ -40,6 +40,9 @@ namespace
         {
         }
 
+        using Fixture::SetUp;
+        using Fixture::TearDown;
+
         void SetUp(const ::benchmark::State& state) override
         {
             const std::vector<std::int64_t> ranges{ state.range(0U), state.range(1U),

@@ -24,14 +24,14 @@ namespace
         [[nodiscard]] bool ReportContext(const Context& context) override
         {
             return ConsoleReporter::ReportContext(context);
-        };
+        }
 
         void ReportRuns(const std::vector<Run>& report) override
         {
             ++count_;
             max_family_index_ = std::max(max_family_index_, report[0U].family_index);
             ConsoleReporter::ReportRuns(report);
-        };
+        }
 
         explicit TestReporter() : count_(0), max_family_index_(0) {}
 

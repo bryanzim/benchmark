@@ -13,6 +13,9 @@ class FIXTURE_BECHMARK_NAME : public ::benchmark::Fixture
 public:
     explicit FIXTURE_BECHMARK_NAME() = default;
 
+    using Fixture::SetUp;
+    using Fixture::TearDown;
+
     void SetUp(const ::benchmark::State& state) override
     {
         if (state.thread_index() == 0)

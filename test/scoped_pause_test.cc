@@ -6,7 +6,7 @@
 
 // BM_ScopedPause sleeps for 10ms in a ScopedPauseTiming block.
 // The reported time should be much less than 10ms.
-void BM_ScopedPause(benchmark::State& state)
+static void BM_ScopedPause(benchmark::State& state)
 {
     for ([[maybe_unused]] auto _ : state)
     {
@@ -17,7 +17,7 @@ void BM_ScopedPause(benchmark::State& state)
 }
 BENCHMARK(BM_ScopedPause)->UseManualTime()->Iterations(1);
 
-void CheckResults(const Results& results)
+static void CheckResults(const Results& results)
 {
     // Check that the real time is much less than the 10ms sleep time.
     // Allow for up to 1ms of timing noise/overhead.

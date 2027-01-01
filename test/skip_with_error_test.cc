@@ -7,6 +7,7 @@
 #include "benchmark/utils.h"
 
 #include <cassert>
+
 #include <initializer_list>
 #include <iterator>
 #include <string>
@@ -22,7 +23,7 @@ namespace
         bool ReportContext(const Context& context) override
         {
             return ConsoleReporter::ReportContext(context);
-        };
+        }
 
         void ReportRuns(const std::vector<Run>& report) override
         {

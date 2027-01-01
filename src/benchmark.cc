@@ -866,7 +866,7 @@ namespace benchmark
 
         namespace
         {
-            void PrintUsageAndExit()
+            BENCHMARK_NORETURN void PrintUsageAndExit()
             {
                 HelperPrintf();
                 std::flush(std::cout);

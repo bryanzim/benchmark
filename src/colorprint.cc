@@ -63,6 +63,7 @@ namespace benchmark
             case COLOR_CYAN:
                 return FOREGROUND_BLUE | FOREGROUND_GREEN;
             case COLOR_WHITE: // fall through to default
+            case COLOR_DEFAULT:
             default:
                 return 0;
             }
@@ -83,9 +84,10 @@ namespace benchmark
                 return "6";
             case COLOR_WHITE:
                 return "7";
+            case COLOR_DEFAULT:
             default:
                 return nullptr;
-            };
+            }
 #endif
         }
 
@@ -162,9 +164,10 @@ namespace benchmark
             original_color_attrs & (BACKGROUND_RED | BACKGROUND_GREEN |
                                     BACKGROUND_BLUE | BACKGROUND_INTENSITY)) };
 
-        ::SetConsoleTextAttribute(stdout_handle, GetPlatformColorCode(color) |
-                                                     FOREGROUND_INTENSITY |
-                                                     original_background_attrs);
+        ::SetConsoleTextAttribute(
+            stdout_handle, static_cast<WORD>(GetPlatformColorCode(color) |
+                                             FOREGROUND_INTENSITY |
+                                             original_background_attrs));
         out << FormatString(fmt, args);
 
         out.flush();

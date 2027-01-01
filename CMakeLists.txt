@@ -327,6 +327,93 @@ else()
   add_cxx_compiler_flag(--coverage COVERAGE)
 endif()
 
+# Extra first-party warnings that still compile clean. These are not added to
+# CMAKE_CXX_FLAGS: clang-cl maps -Wall to -Weverything, and several clang-cl
+# extras fail inside googletest while BENCHMARK_ENABLE_WERROR is on.
+set(BENCHMARK_EXTRA_WARNING_FLAGS)
+if(MSVC)
+  set(_benchmark_extra_warning_candidates)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    set(_benchmark_extra_warning_candidates
+      -Wextra
+      -Wconversion
+      -Wsign-conversion
+      -Wshadow
+      -Wold-style-cast
+      -Wcast-qual
+      -Wfloat-equal
+      -Wformat=2
+      -Wundef
+      -Wextra-semi
+      -Wimplicit-fallthrough
+      -Wcast-align
+      -Wdouble-promotion
+      -Wmissing-noreturn
+      -Wswitch-enum
+      -Wunreachable-code
+      -Wzero-as-null-pointer-constant
+      -Wsuggest-override
+      -Wmissing-prototypes
+      -Wmissing-declarations
+      -Wunused
+      -Wpedantic
+      -Wredundant-decls
+      -Wcomma
+      -Wshorten-64-to-32
+      -Wimplicit-int-conversion
+      -Wfloat-conversion
+      -Wenum-conversion
+      -Wnewline-eof
+      -Wloop-analysis
+      -Wrange-loop-analysis
+      -Wmove
+      -Wredundant-move
+      -Wused-but-marked-unused
+      -Wshift-sign-overflow
+      -Wconditional-uninitialized
+      -Wunreachable-code-break)
+  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    set(_benchmark_extra_warning_candidates
+      /permissive-
+      /w14061
+      /w14062
+      /w14100
+      /w14189
+      /w14242
+      /w14244
+      /w14245
+      /w14254
+      /w14263
+      /w14265
+      /w14287
+      /w14296
+      /w14311
+      /w14365
+      /w14388
+      /w14545
+      /w14546
+      /w14547
+      /w14549
+      /w14555
+      /w14619
+      /w14640
+      /w14822
+      /w14826
+      /w14905
+      /w14906
+      /w14928)
+  endif()
+  foreach(_benchmark_extra_warning_flag IN LISTS _benchmark_extra_warning_candidates)
+    string(MAKE_C_IDENTIFIER "${_benchmark_extra_warning_flag}" _benchmark_extra_warning_id)
+    check_cxx_compiler_flag(
+      "${_benchmark_extra_warning_flag}"
+      "BENCHMARK_HAS_WARNING_${_benchmark_extra_warning_id}")
+    if(BENCHMARK_HAS_WARNING_${_benchmark_extra_warning_id})
+      list(APPEND BENCHMARK_EXTRA_WARNING_FLAGS "${_benchmark_extra_warning_flag}")
+    endif()
+  endforeach()
+endif()
+
 if (BENCHMARK_USE_LIBCXX)
   if ("${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
     add_cxx_compiler_flag(-stdlib=libc++)

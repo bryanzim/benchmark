@@ -61,6 +61,9 @@ namespace benchmark
                     return static_cast<double>(n) * std::log2(static_cast<double>(n));
                 };
             case o1:
+            case oNone:
+            case oAuto:
+            case oLambda:
             default:
                 return []([[maybe_unused]] const ComplexityN n) { return 1.0; };
             }
@@ -85,6 +88,9 @@ namespace benchmark
             return "NlgN";
         case o1:
             return "(1)";
+        case oNone:
+        case oAuto:
+        case oLambda:
         default:
             return "f(N)";
         }

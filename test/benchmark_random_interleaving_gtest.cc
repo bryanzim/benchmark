@@ -71,16 +71,6 @@ namespace benchmark
             public:
                 explicit BenchmarkTest() = default;
 
-                static void SetupHook([[maybe_unused]] const int num_threads)
-                {
-                    queue->push("Setup");
-                }
-
-                static void TeardownHook([[maybe_unused]] const int num_threads)
-                {
-                    queue->push("Teardown");
-                }
-
                 static void Execute(const std::string& pattern)
                 {
                     queue->Clear();

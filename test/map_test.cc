@@ -47,6 +47,9 @@ class MapFixture : public ::benchmark::Fixture
 public:
     explicit MapFixture() = default;
 
+    using Fixture::SetUp;
+    using Fixture::TearDown;
+
     void SetUp(const ::benchmark::State& st) override
     {
         m = ConstructRandomMap(static_cast<int>(st.range(0U)));

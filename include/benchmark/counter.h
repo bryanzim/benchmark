@@ -43,7 +43,7 @@ namespace benchmark
             kAvgIterations = 1 << 3,
             kAvgIterationsRate = kIsRate | kAvgIterations,
             kStringifyExponent = 1 << 4,
-            kInvert = 1 << 31
+            kInvert = static_cast<int>(1U << 31)
         };
 
         enum OneK

@@ -31,13 +31,13 @@ namespace
         [[nodiscard]] bool ReportContext(const Context& context) override
         {
             return ConsoleReporter::ReportContext(context);
-        };
+        }
 
         void ReportRuns(const std::vector<Run>& report) override
         {
             assert(report.size() == 1U);
             ConsoleReporter::ReportRuns(report);
-        };
+        }
 
         void ReportRunsConfig(const double min_time,
                               [[maybe_unused]] const bool has_explicit_iters,

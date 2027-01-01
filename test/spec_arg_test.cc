@@ -3,8 +3,9 @@
 #include "benchmark/reporter.h"
 #include "benchmark/state.h"
 
-#include <algorithm>
 #include <cassert>
+
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -25,14 +26,14 @@ namespace
         bool ReportContext(const Context& context) override
         {
             return ConsoleReporter::ReportContext(context);
-        };
+        }
 
         void ReportRuns(const std::vector<Run>& report) override
         {
             assert(report.size() == 1U);
             matched_functions.push_back(report[0U].run_name.function_name);
             ConsoleReporter::ReportRuns(report);
-        };
+        }
 
         explicit TestReporter() {}
 

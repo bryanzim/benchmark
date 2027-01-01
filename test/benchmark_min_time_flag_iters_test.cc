@@ -22,14 +22,14 @@ namespace
         [[nodiscard]] bool ReportContext(const Context& context) override
         {
             return ConsoleReporter::ReportContext(context);
-        };
+        }
 
         void ReportRuns(const std::vector<Run>& report) override
         {
             assert(report.size() == 1U);
             iter_nums_.push_back(report[0U].iterations);
             ConsoleReporter::ReportRuns(report);
-        };
+        }
 
         explicit TestReporter() {}
 

@@ -98,6 +98,9 @@ namespace
     public:
         explicit FIXTURE_BECHMARK_NAME() = default;
 
+        using Fixture::SetUp;
+        using Fixture::TearDown;
+
         void SetUp([[maybe_unused]] const ::benchmark::State& unused) override
         {
             ++fixture_interaction::fixture_setup;
