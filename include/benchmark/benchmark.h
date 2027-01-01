@@ -29,4 +29,4 @@
 #include "benchmark/utils.h"
 // IWYU pragma: end_exports
 
-#endif  // BENCHMARK_BENCHMARK_H_
+#endif // BENCHMARK_BENCHMARK_H_

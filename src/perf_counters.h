@@ -15,17 +15,11 @@
 #ifndef BENCHMARK_PERF_COUNTERS_H
 #define BENCHMARK_PERF_COUNTERS_H
 
-#include <array>
-#include <cassert>
-#include <cstdint>
-#include <cstring>
-#include <memory>
-#include <vector>
-
 #include "benchmark/export.h"
 #include "benchmark/macros.h"
 #include "benchmark/utils.h"
 #include "check.h"
+#include "internal_macros.h"
 #include "log.h"
 #include "mutex.h"
 
@@ -33,176 +27,209 @@
 #include <unistd.h>
 #endif
 
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <vector>
+
 #if defined(_MSC_VER)
 #pragma warning(push)
 // C4251: <symbol> needs to have dll-interface to be used by clients of class
 #pragma warning(disable : 4251)
 #endif
 
-namespace benchmark {
-namespace internal {
+namespace benchmark
+{
+    namespace internal
+    {
 
-// Typically, we can only read a small number of counters. There is also a
-// padding preceding counter values, when reading multiple counters with one
-// syscall (which is desirable). PerfCounterValues abstracts these details.
-// The implementation ensures the storage is inlined, and allows 0-based
-// indexing into the counter values.
-// The object is used in conjunction with a PerfCounters object, by passing it
-// to Snapshot(). The Read() method relocates individual reads, discarding
-// the initial padding from each group leader in the values buffer such that
-// all user accesses through the [] operator are correct.
-class BENCHMARK_EXPORT PerfCounterValues {
- public:
-  explicit PerfCounterValues(size_t nr_counters) : nr_counters_(nr_counters) {
-    BM_CHECK_LE(nr_counters_, kMaxCounters);
-  }
+        // Typically, we can only read a small number of counters. There is also a
+        // padding preceding counter values, when reading multiple counters with one
+        // syscall (which is desirable). PerfCounterValues abstracts these details.
+        // The implementation ensures the storage is inlined, and allows 0-based
+        // indexing into the counter values.
+        // The object is used in conjunction with a PerfCounters object, by passing it
+        // to Snapshot(). The Read() method relocates individual reads, discarding
+        // the initial padding from each group leader in the values buffer such that
+        // all user accesses through the [] operator are correct.
+        class BENCHMARK_EXPORT PerfCounterValues
+        {
+        public:
+            explicit PerfCounterValues(const std::size_t nr_counters) : nr_counters_(nr_counters)
+            {
+                BM_CHECK_LE(nr_counters_, kMaxCounters);
+            }
 
-  // We are reading correctly now so the values don't need to skip padding
-  uint64_t operator[](size_t pos) const { return values_[pos]; }
+            // We are reading correctly now so the values don't need to skip padding
+            [[nodiscard]] constexpr std::uint64_t operator[](const std::size_t pos) const
+            {
+                return values_[pos];
+            }
 
-  // The buffer is std::array<> backed. Generic hardware events may be opened
-  // once per CPU (see PerfCounters::Create()), so allow for a core's worth of
-  // hardware counters (e.g. 6 programmable counters and a cycle counter on
-  // many ARM cores; any more are multiplexed) on each of up to 16 CPUs (phones
-  // with several types of cores typically have 8).
-  static constexpr size_t kHardwareCountersPerCPU = 8;
-  static constexpr size_t kCPUsToFit = 16;
-  static constexpr size_t kMaxCounters = kHardwareCountersPerCPU * kCPUsToFit;
+            // The buffer is std::array<> backed. Generic hardware events may be opened
+            // once per CPU (see PerfCounters::Create()), so allow for a core's worth of
+            // hardware counters (e.g. 6 programmable counters and a cycle counter on
+            // many ARM cores; any more are multiplexed) on each of up to 16 CPUs (phones
+            // with several types of cores typically have 8).
+            static constexpr std::size_t kHardwareCountersPerCPU{ 8U };
+            static constexpr std::size_t kCPUsToFit{ 16U };
+            static constexpr std::size_t kMaxCounters{ kHardwareCountersPerCPU * kCPUsToFit };
 
- private:
-  friend class PerfCounters;
-  // Get the byte buffer in which perf counters can be captured.
-  // This is used by PerfCounters::Read
-  std::pair<char*, size_t> get_data_buffer() {
-    return {reinterpret_cast<char*>(values_.data()),
-            sizeof(uint64_t) * (kPadding + nr_counters_)};
-  }
+        private:
+            friend class PerfCounters;
+            // Get the byte buffer in which perf counters can be captured.
+            // This is used by PerfCounters::Read
+            [[nodiscard]] std::pair<char*, std::size_t> get_data_buffer()
+            {
+                return { reinterpret_cast<char*>(values_.data()),
+                         sizeof(std::uint64_t) * (kPadding + nr_counters_) };
+            }
 
-  // This reading is complex and as the goal of this class is to
-  // abstract away the intrincacies of the reading process, this is
-  // a better place for it
-  size_t Read(const std::vector<int>& leaders);
+            // This reading is complex and as the goal of this class is to
+            // abstract away the intrincacies of the reading process, this is
+            // a better place for it
+            [[nodiscard]] std::size_t Read(const std::vector<int>& leaders);
 
-  // Move the padding to 2 due to the reading algorithm (1st padding plus a
-  // current read padding)
-  static constexpr size_t kPadding = 2;
-  std::array<uint64_t, kPadding + kMaxCounters> values_;
-  const size_t nr_counters_;
-};
+            // Move the padding to 2 due to the reading algorithm (1st padding plus a
+            // current read padding)
+            static constexpr std::size_t kPadding{ 2U };
+            std::array<std::uint64_t, kPadding + kMaxCounters> values_;
+            const std::size_t nr_counters_;
+        };
 
-// Collect PMU counters. The object, once constructed, is ready to be used by
-// calling read(). PMU counter collection is enabled from the time create() is
-// called, to obtain the object, until the object's destructor is called.
-class BENCHMARK_EXPORT PerfCounters final {
- public:
-  // True iff this platform supports performance counters.
-  static const bool kSupported;
+        // Collect PMU counters. The object, once constructed, is ready to be used by
+        // calling read(). PMU counter collection is enabled from the time create() is
+        // called, to obtain the object, until the object's destructor is called.
+        class BENCHMARK_EXPORT PerfCounters final
+        {
+        public:
+            // True iff this platform supports performance counters.
+            static const bool kSupported;
 
-  // Returns an empty object
-  static PerfCounters NoCounters() { return PerfCounters(); }
+            // Returns an empty object
+            [[nodiscard]] static PerfCounters NoCounters() { return PerfCounters(); }
 
-  ~PerfCounters() { CloseCounters(); }
-  PerfCounters() = default;
-  PerfCounters(PerfCounters&&) = default;
-  PerfCounters(const PerfCounters&) = delete;
-  PerfCounters& operator=(PerfCounters&&) noexcept;
-  PerfCounters& operator=(const PerfCounters&) = delete;
+            ~PerfCounters() { CloseCounters(); }
+            explicit PerfCounters() = default;
+            PerfCounters(PerfCounters&&) = default;
+            PerfCounters(const PerfCounters&) = delete;
+            PerfCounters& operator=(PerfCounters&&) noexcept;
+            PerfCounters& operator=(const PerfCounters&) = delete;
 
-  // Platform-specific implementations may choose to do some library
-  // initialization here.
-  static bool Initialize();
+            // Platform-specific implementations may choose to do some library
+            // initialization here.
+            [[nodiscard]] static bool Initialize();
 
-  // Check if the given counter is supported, if the app wants to
-  // check before passing
-  static bool IsCounterSupported(const std::string& name);
+            // Check if the given counter is supported, if the app wants to
+            // check before passing
+            [[nodiscard]] static bool IsCounterSupported(const std::string& name);
 
-  // Return a PerfCounters object ready to read the counters with the names
-  // specified. The values are user-mode only. The counter name format is
-  // implementation and OS specific.
-  // In case of failure, this method will in the worst case return an
-  // empty object whose state will still be valid.
-  static PerfCounters Create(const std::vector<std::string>& counter_names);
+            // Return a PerfCounters object ready to read the counters with the names
+            // specified. The values are user-mode only. The counter name format is
+            // implementation and OS specific.
+            // In case of failure, this method will in the worst case return an
+            // empty object whose state will still be valid.
+            [[nodiscard]] static PerfCounters Create(const std::vector<std::string>& counter_names);
 
-  // Take a snapshot of the current value of the counters into the provided
-  // valid PerfCounterValues storage. The values are populated such that:
-  // names()[i]'s value is (*values)[i]
-  BENCHMARK_ALWAYS_INLINE bool Snapshot(PerfCounterValues* values) const {
+            // Take a snapshot of the current value of the counters into the provided
+            // valid PerfCounterValues storage. The values are populated such that:
+            // names()[i]'s value is (*values)[i]
+            [[nodiscard]] BENCHMARK_ALWAYS_INLINE bool Snapshot(PerfCounterValues* const values) const
+            {
 #ifndef BENCHMARK_OS_WINDOWS
-    assert(values != nullptr);
-    return values->Read(leader_ids_) == counter_ids_.size();
+                assert(values != nullptr);
+                return values->Read(leader_ids_) == counter_ids_.size();
 #else
-    (void)values;
-    return false;
+                [[maybe_unused]] PerfCounterValues* const unused_values{ values };
+                return false;
 #endif
-  }
+            }
 
-  const std::vector<std::string>& names() const { return counter_names_; }
-  size_t num_counters() const { return counter_names_.size(); }
+            [[nodiscard]] constexpr const std::vector<std::string>& names() const noexcept
+            {
+                return counter_names_;
+            }
+            [[nodiscard]] std::size_t num_counters() const noexcept { return counter_names_.size(); }
 
- private:
-  PerfCounters(const std::vector<std::string>& counter_names,
-               std::vector<int>&& counter_ids, std::vector<int>&& leader_ids)
-      : counter_ids_(std::move(counter_ids)),
-        leader_ids_(std::move(leader_ids)),
-        counter_names_(counter_names) {}
+        private:
+            PerfCounters(const std::vector<std::string>& counter_names,
+                         std::vector<int>&& counter_ids, std::vector<int>&& leader_ids)
+                : counter_ids_(std::move(counter_ids)),
+                  leader_ids_(std::move(leader_ids)),
+                  counter_names_(counter_names) {}
 
-  void CloseCounters() const;
+            void CloseCounters() const;
 
-  std::vector<int> counter_ids_;
-  std::vector<int> leader_ids_;
-  std::vector<std::string> counter_names_;
-};
+            std::vector<int> counter_ids_;
+            std::vector<int> leader_ids_;
+            std::vector<std::string> counter_names_;
+        };
 
-// Typical usage of the above primitives.
-class BENCHMARK_EXPORT PerfCountersMeasurement final {
- public:
-  PerfCountersMeasurement(const std::vector<std::string>& counter_names);
+        // Typical usage of the above primitives.
+        class BENCHMARK_EXPORT PerfCountersMeasurement final
+        {
+        public:
+            explicit PerfCountersMeasurement(const std::vector<std::string>& counter_names);
 
-  size_t num_counters() const { return counters_.num_counters(); }
+            [[nodiscard]] std::size_t num_counters() const noexcept { return counters_.num_counters(); }
 
-  const std::vector<std::string>& names() const { return counters_.names(); }
+            [[nodiscard]] constexpr const std::vector<std::string>& names() const noexcept
+            {
+                return counters_.names();
+            }
 
-  BENCHMARK_ALWAYS_INLINE bool Start() {
-    if (num_counters() == 0) return true;
-    // Tell the compiler to not move instructions above/below where we take
-    // the snapshot.
-    ClobberMemory();
-    valid_read_ &= counters_.Snapshot(&start_values_);
-    ClobberMemory();
+            [[nodiscard]] BENCHMARK_ALWAYS_INLINE bool Start()
+            {
+                if (num_counters() == 0U)
+                {
+                    return true;
+                }
+                // Tell the compiler to not move instructions above/below where we take
+                // the snapshot.
+                ClobberMemory();
+                valid_read_ &= counters_.Snapshot(&start_values_);
+                ClobberMemory();
 
-    return valid_read_;
-  }
+                return valid_read_;
+            }
 
-  BENCHMARK_ALWAYS_INLINE bool Stop(
-      std::vector<std::pair<std::string, double>>& measurements) {
-    if (num_counters() == 0) return true;
-    // Tell the compiler to not move instructions above/below where we take
-    // the snapshot.
-    ClobberMemory();
-    valid_read_ &= counters_.Snapshot(&end_values_);
-    ClobberMemory();
+            [[nodiscard]] BENCHMARK_ALWAYS_INLINE bool Stop(
+                std::vector<std::pair<std::string, double>>& measurements)
+            {
+                if (num_counters() == 0U)
+                {
+                    return true;
+                }
+                // Tell the compiler to not move instructions above/below where we take
+                // the snapshot.
+                ClobberMemory();
+                valid_read_ &= counters_.Snapshot(&end_values_);
+                ClobberMemory();
 
-    for (size_t i = 0; i < counters_.names().size(); ++i) {
-      double measurement = static_cast<double>(end_values_[i]) -
-                           static_cast<double>(start_values_[i]);
-      measurements.push_back({counters_.names()[i], measurement});
-    }
+                for (std::size_t i{ 0U }; i < counters_.names().size(); ++i)
+                {
+                    const double measurement{ static_cast<double>(end_values_[i]) -
+                                              static_cast<double>(start_values_[i]) };
+                    measurements.push_back({ counters_.names()[i], measurement });
+                }
 
-    return valid_read_;
-  }
+                return valid_read_;
+            }
 
- private:
-  PerfCounters counters_;
-  bool valid_read_ = true;
-  PerfCounterValues start_values_;
-  PerfCounterValues end_values_;
-};
+        private:
+            PerfCounters counters_;
+            bool valid_read_{ true };
+            PerfCounterValues start_values_;
+            PerfCounterValues end_values_;
+        };
 
-}  // namespace internal
-}  // namespace benchmark
+    } // namespace internal
+} // namespace benchmark
 
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
 
-#endif  // BENCHMARK_PERF_COUNTERS_H
+#endif // BENCHMARK_PERF_COUNTERS_H

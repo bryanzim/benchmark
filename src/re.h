@@ -15,8 +15,7 @@
 #ifndef BENCHMARK_RE_H_
 #define BENCHMARK_RE_H_
 
-#include <vector>
-
+#include "check.h"
 #include "internal_macros.h"
 
 // clang-format off
@@ -52,107 +51,122 @@
 
 // clang-format on
 
+#include <cstddef>
 #include <string>
+#include <vector>
 
-#include "check.h"
+namespace benchmark
+{
 
-namespace benchmark {
+    // A wrapper around the POSIX regular expression API that provides automatic
+    // cleanup
+    class Regex
+    {
+    public:
+        explicit Regex() : init_(false) {}
 
-// A wrapper around the POSIX regular expression API that provides automatic
-// cleanup
-class Regex {
- public:
-  Regex() : init_(false) {}
+        ~Regex();
 
-  ~Regex();
+        // Compile a regular expression matcher from spec.  Returns true on success.
+        //
+        // On failure (and if error is not nullptr), error is populated with a human
+        // readable error message if an error occurs.
+        [[nodiscard]] bool Init(const std::string& spec, std::string* const error);
 
-  // Compile a regular expression matcher from spec.  Returns true on success.
-  //
-  // On failure (and if error is not nullptr), error is populated with a human
-  // readable error message if an error occurs.
-  bool Init(const std::string& spec, std::string* error);
+        // Returns whether str matches the compiled regular expression.
+        [[nodiscard]] bool Match(const std::string& str);
 
-  // Returns whether str matches the compiled regular expression.
-  bool Match(const std::string& str);
-
- private:
-  bool init_;
+    private:
+        bool init_;
 // Underlying regular expression object
 #if defined(HAVE_STD_REGEX)
-  std::regex re_;
+        std::regex re_;
 #elif defined(HAVE_POSIX_REGEX) || defined(HAVE_GNU_POSIX_REGEX)
-  regex_t re_;
+        regex_t re_;
 #else
 #error No regular expression backend implementation available
 #endif
-};
+    };
 
 #if defined(HAVE_STD_REGEX)
 
-inline bool Regex::Init(const std::string& spec, std::string* error) {
+    inline bool Regex::Init(const std::string& spec, std::string* const error)
+    {
 #ifdef BENCHMARK_HAS_NO_EXCEPTIONS
-  ((void)error);  // suppress unused warning
+        [[maybe_unused]] std::string* const unused_error{ error };
 #else
-  try {
+        try
+        {
 #endif
-  re_ = std::regex(spec, std::regex_constants::extended);
-  init_ = true;
+        re_ = std::regex(spec, std::regex_constants::extended);
+        init_ = true;
 #ifndef BENCHMARK_HAS_NO_EXCEPTIONS
-}
-catch (const std::regex_error& e) {
-  if (error) {
-    *error = e.what();
-  }
-}
+    }
+    catch (const std::regex_error& e)
+    {
+        if (error)
+        {
+            *error = e.what();
+        }
+    }
 #endif
-return init_;
+    return init_;
 }
 
 inline Regex::~Regex() {}
 
-inline bool Regex::Match(const std::string& str) {
-  if (!init_) {
-    return false;
-  }
-  return std::regex_search(str, re_);
+inline bool Regex::Match(const std::string& str)
+{
+    if (!init_)
+    {
+        return false;
+    }
+    return std::regex_search(str, re_);
 }
 
 #else
-inline bool Regex::Init(const std::string& spec, std::string* error) {
-  int ec = regcomp(&re_, spec.c_str(), REG_EXTENDED | REG_NOSUB);
-  if (ec != 0) {
-    if (error) {
-      size_t needed = regerror(ec, &re_, nullptr, 0);
-      std::vector<char> errbuf(needed);
-      regerror(ec, &re_, errbuf.data(), needed);
+    inline bool Regex::Init(const std::string& spec, std::string* const error)
+    {
+        const int ec{ ::regcomp(&re_, spec.c_str(), REG_EXTENDED | REG_NOSUB) };
+        if (ec != 0)
+        {
+            if (error)
+            {
+                const std::size_t needed{ ::regerror(ec, &re_, nullptr, 0) };
+                std::vector<char> errbuf(needed);
+                ::regerror(ec, &re_, errbuf.data(), needed);
 
-      // regerror returns the number of bytes necessary to null terminate
-      // the string, so we move that when assigning to error.
-      BM_CHECK_NE(needed, 0);
-      error->assign(errbuf.data(), needed - 1);
+                // regerror returns the number of bytes necessary to null terminate
+                // the string, so we move that when assigning to error.
+                BM_CHECK_NE(needed, 0U);
+                error->assign(errbuf.data(), needed - 1U);
+            }
+
+            return false;
+        }
+
+        init_ = true;
+        return true;
     }
 
-    return false;
-  }
+    inline Regex::~Regex()
+    {
+        if (init_)
+        {
+            ::regfree(&re_);
+        }
+    }
 
-  init_ = true;
-  return true;
-}
-
-inline Regex::~Regex() {
-  if (init_) {
-    regfree(&re_);
-  }
-}
-
-inline bool Regex::Match(const std::string& str) {
-  if (!init_) {
-    return false;
-  }
-  return regexec(&re_, str.c_str(), 0, nullptr, 0) == 0;
-}
+    inline bool Regex::Match(const std::string& str)
+    {
+        if (!init_)
+        {
+            return false;
+        }
+        return ::regexec(&re_, str.c_str(), 0, nullptr, 0) == 0;
+    }
 #endif
 
-}  // end namespace benchmark
+} // end namespace benchmark
 
-#endif  // BENCHMARK_RE_H_
+#endif // BENCHMARK_RE_H_

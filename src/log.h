@@ -4,69 +4,81 @@
 #include <iostream>
 #include <ostream>
 
-namespace benchmark {
-namespace internal {
+namespace benchmark
+{
+    namespace internal
+    {
 
-typedef std::basic_ostream<char>&(EndLType)(std::basic_ostream<char>&);
+        using EndLType = std::basic_ostream<char>&(std::basic_ostream<char>&);
 
-class LogType {
-  friend LogType& GetNullLogInstance();
-  friend LogType& GetErrorLogInstance();
+        class LogType
+        {
+            friend LogType& GetNullLogInstance();
+            friend LogType& GetErrorLogInstance();
 
-  // FIXME: Add locking to output.
-  template <class Tp>
-  friend LogType& operator<<(LogType&, Tp const&);
-  friend LogType& operator<<(LogType&, EndLType*);
+            // FIXME: Add locking to output.
+            template <class Tp>
+            friend LogType& operator<<(LogType&, const Tp&);
+            friend LogType& operator<<(LogType&, EndLType*);
 
- private:
-  LogType(std::ostream* out) : out_(out) {}
-  std::ostream* out_;
+        private:
+            explicit LogType(std::ostream* const out) : out_(out) {}
+            std::ostream* out_;
 
-  // NOTE: we could use BENCHMARK_DISALLOW_COPY_AND_ASSIGN but we shouldn't have
-  // a dependency on benchmark.h from here.
-  LogType(const LogType&) = delete;
-  LogType& operator=(const LogType&) = delete;
-};
+            // NOTE: we could use BENCHMARK_DISALLOW_COPY_AND_ASSIGN but we shouldn't have
+            // a dependency on benchmark.h from here.
+            LogType(const LogType&) = delete;
+            LogType& operator=(const LogType&) = delete;
+        };
 
-template <class Tp>
-LogType& operator<<(LogType& log, Tp const& value) {
-  if (log.out_) {
-    *log.out_ << value;
-  }
-  return log;
-}
+        template <class Tp>
+        LogType& operator<<(LogType& log, const Tp& value)
+        {
+            if (log.out_)
+            {
+                *log.out_ << value;
+            }
+            return log;
+        }
 
-inline LogType& operator<<(LogType& log, EndLType* m) {
-  if (log.out_) {
-    *log.out_ << m;
-  }
-  return log;
-}
+        inline LogType& operator<<(LogType& log, EndLType* const m)
+        {
+            if (log.out_)
+            {
+                *log.out_ << m;
+            }
+            return log;
+        }
 
-inline int& LogLevel() {
-  static int log_level = 0;
-  return log_level;
-}
+        [[nodiscard]] inline int& LogLevel()
+        {
+            static int log_level{ 0 };
+            return log_level;
+        }
 
-inline LogType& GetNullLogInstance() {
-  static LogType null_log(static_cast<std::ostream*>(nullptr));
-  return null_log;
-}
+        inline LogType& GetNullLogInstance()
+        {
+            static LogType null_log(static_cast<std::ostream*>(nullptr));
+            return null_log;
+        }
 
-inline LogType& GetErrorLogInstance() {
-  static LogType error_log(&std::clog);
-  return error_log;
-}
+        inline LogType& GetErrorLogInstance()
+        {
+            static LogType error_log(&std::clog);
+            return error_log;
+        }
 
-inline LogType& GetLogInstanceForLevel(int level) {
-  if (level <= LogLevel()) {
-    return GetErrorLogInstance();
-  }
-  return GetNullLogInstance();
-}
+        inline LogType& GetLogInstanceForLevel(const int level)
+        {
+            if (level <= LogLevel())
+            {
+                return GetErrorLogInstance();
+            }
+            return GetNullLogInstance();
+        }
 
-}  // end namespace internal
-}  // end namespace benchmark
+    } // end namespace internal
+} // end namespace benchmark
 
 // clang-format off
 #define BM_VLOG(x)                                                               \

@@ -1,95 +1,119 @@
 #ifndef BENCHMARK_API_INTERNAL_H
 #define BENCHMARK_API_INTERNAL_H
 
-#include <cmath>
-#include <iosfwd>
-#include <limits>
-#include <memory>
-#include <string>
-#include <vector>
-
 #include "benchmark/benchmark_api.h"
 #include "benchmark/managers.h"
 #include "benchmark/reporter.h"
 #include "benchmark/sysinfo.h"
 #include "commandlineflags.h"
 
-namespace benchmark {
-namespace internal {
+#include <cmath>
+#include <cstdint>
+#include <iosfwd>
+#include <limits>
+#include <memory>
+#include <string>
+#include <vector>
 
-// Information kept per benchmark we may want to run
-class BenchmarkInstance {
- public:
-  BenchmarkInstance(benchmark::Benchmark* benchmark, int family_idx,
-                    int per_family_instance_idx,
-                    const std::vector<int64_t>& args, int thread_count);
+namespace benchmark
+{
+    namespace internal
+    {
 
-  const BenchmarkName& name() const { return name_; }
-  int family_index() const { return family_index_; }
-  int per_family_instance_index() const { return per_family_instance_index_; }
-  AggregationReportMode aggregation_report_mode() const {
-    return aggregation_report_mode_;
-  }
-  TimeUnit time_unit() const { return time_unit_; }
-  bool measure_process_cpu_time() const { return measure_process_cpu_time_; }
-  bool use_real_time() const { return use_real_time_; }
-  bool use_manual_time() const { return use_manual_time_; }
-  BigO complexity() const { return complexity_; }
-  BigOFunc* complexity_lambda() const { return complexity_lambda_; }
-  const std::vector<Statistics>& statistics() const { return statistics_; }
-  int repetitions() const { return repetitions_; }
-  double min_time() const { return min_time_; }
-  double min_warmup_time() const { return min_warmup_time_; }
-  IterationCount iterations() const { return iterations_; }
-  int threads() const { return threads_; }
-  void Setup() const;
-  void Teardown() const;
-  const auto& GetUserThreadRunnerFactory() const {
-    return benchmark_.threadrunner_;
-  }
+        // Information kept per benchmark we may want to run
+        class BenchmarkInstance
+        {
+        public:
+            BenchmarkInstance(benchmark::Benchmark* const benchmark, const int family_idx,
+                              const int per_family_instance_idx,
+                              const std::vector<std::int64_t>& args, const int thread_count);
 
-  State Run(IterationCount iters, int thread_id, internal::ThreadTimer* timer,
-            internal::ThreadManager* manager,
-            internal::PerfCountersMeasurement* perf_counters_measurement,
-            ProfilerManager* profiler_manager,
-            MemoryManager* memory_manager = nullptr) const;
+            [[nodiscard]] constexpr const BenchmarkName& name() const noexcept { return name_; }
+            [[nodiscard]] constexpr int family_index() const noexcept { return family_index_; }
+            [[nodiscard]] constexpr int per_family_instance_index() const noexcept
+            {
+                return per_family_instance_index_;
+            }
+            [[nodiscard]] constexpr AggregationReportMode aggregation_report_mode() const noexcept
+            {
+                return aggregation_report_mode_;
+            }
+            [[nodiscard]] constexpr TimeUnit time_unit() const noexcept { return time_unit_; }
+            [[nodiscard]] constexpr bool measure_process_cpu_time() const noexcept
+            {
+                return measure_process_cpu_time_;
+            }
+            [[nodiscard]] constexpr bool use_real_time() const noexcept { return use_real_time_; }
+            [[nodiscard]] constexpr bool use_manual_time() const noexcept { return use_manual_time_; }
+            [[nodiscard]] constexpr BigO complexity() const noexcept { return complexity_; }
+            [[nodiscard]] constexpr BigOFunc* complexity_lambda() const noexcept
+            {
+                return complexity_lambda_;
+            }
+            [[nodiscard]] constexpr const std::vector<Statistics>& statistics() const noexcept
+            {
+                return statistics_;
+            }
+            [[nodiscard]] constexpr int repetitions() const noexcept { return repetitions_; }
+            [[nodiscard]] constexpr double min_time() const noexcept { return min_time_; }
+            [[nodiscard]] constexpr double min_warmup_time() const noexcept
+            {
+                return min_warmup_time_;
+            }
+            [[nodiscard]] constexpr IterationCount iterations() const noexcept
+            {
+                return iterations_;
+            }
+            [[nodiscard]] constexpr int threads() const noexcept { return threads_; }
+            void Setup() const;
+            void Teardown() const;
+            [[nodiscard]] constexpr const auto& GetUserThreadRunnerFactory() const noexcept
+            {
+                return benchmark_.threadrunner_;
+            }
 
- private:
-  BenchmarkName name_;
-  benchmark::Benchmark& benchmark_;
-  const int family_index_;
-  const int per_family_instance_index_;
-  AggregationReportMode aggregation_report_mode_;
-  const std::vector<int64_t>& args_;
-  TimeUnit time_unit_;
-  bool measure_process_cpu_time_;
-  bool use_real_time_;
-  bool use_manual_time_;
-  BigO complexity_;
-  BigOFunc* complexity_lambda_;
-  UserCounters counters_;
-  const std::vector<Statistics>& statistics_;
-  int repetitions_;
-  double min_time_;
-  double min_warmup_time_;
-  IterationCount iterations_;
-  int threads_;  // Number of concurrent threads to us
+            [[nodiscard]] State Run(const IterationCount iters, const int thread_id, internal::ThreadTimer* const timer,
+                                    internal::ThreadManager* const manager,
+                                    internal::PerfCountersMeasurement* const perf_counters_measurement,
+                                    ProfilerManager* const profiler_manager,
+                                    MemoryManager* const memory_manager = nullptr) const;
 
-  callback_function setup_;
-  callback_function teardown_;
-};
+        private:
+            BenchmarkName name_;
+            benchmark::Benchmark& benchmark_;
+            const int family_index_;
+            const int per_family_instance_index_;
+            AggregationReportMode aggregation_report_mode_;
+            const std::vector<std::int64_t>& args_;
+            TimeUnit time_unit_;
+            bool measure_process_cpu_time_;
+            bool use_real_time_;
+            bool use_manual_time_;
+            BigO complexity_;
+            BigOFunc* complexity_lambda_;
+            UserCounters counters_;
+            const std::vector<Statistics>& statistics_;
+            int repetitions_;
+            double min_time_;
+            double min_warmup_time_;
+            IterationCount iterations_;
+            int threads_; // Number of concurrent threads to us
 
-BENCHMARK_EXPORT
-bool FindBenchmarksInternal(const std::string& re,
-                            std::vector<BenchmarkInstance>* benchmarks,
-                            std::ostream* Err);
+            callback_function setup_;
+            callback_function teardown_;
+        };
 
-bool IsZero(double n);
+        BENCHMARK_EXPORT
+        [[nodiscard]] bool FindBenchmarksInternal(const std::string& re,
+                                                  std::vector<BenchmarkInstance>* const benchmarks,
+                                                  std::ostream* const Err);
 
-BENCHMARK_EXPORT
-ConsoleReporter::OutputOptions GetOutputOptions(bool force_no_color = false);
+        [[nodiscard]] bool IsZero(const double n);
 
-}  // end namespace internal
-}  // end namespace benchmark
+        BENCHMARK_EXPORT
+        [[nodiscard]] ConsoleReporter::OutputOptions GetOutputOptions(const bool force_no_color = false);
 
-#endif  // BENCHMARK_API_INTERNAL_H
+    } // end namespace internal
+} // end namespace benchmark
+
+#endif // BENCHMARK_API_INTERNAL_H

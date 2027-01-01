@@ -43,7 +43,8 @@
   #ifndef NOMINMAX
     #define NOMINMAX
   #endif
-  #include <windows.h>
+  #include <winsock2.h>
+  #include <Windows.h>
   #if defined(WINAPI_FAMILY_PARTITION)
     #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       #define BENCHMARK_OS_WINDOWS_WIN32 1
@@ -56,7 +57,7 @@
   #endif
 #elif defined(__APPLE__)
   #define BENCHMARK_OS_APPLE 1
-  #include "TargetConditionals.h"
+  #include <TargetConditionals.h>
   #if defined(TARGET_OS_MAC)
     #define BENCHMARK_OS_MACOSX 1
     #if defined(TARGET_OS_IPHONE)
@@ -120,4 +121,4 @@
 
 // clang-format on
 
-#endif  // BENCHMARK_INTERNAL_MACROS_H_
+#endif // BENCHMARK_INTERNAL_MACROS_H_

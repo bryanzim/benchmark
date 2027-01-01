@@ -15,5 +15,5 @@
 #include "benchmark/export.h"
 #include "benchmark/registration.h"
 
-BENCHMARK_EXPORT int main(int /*argc*/, char** /*argv*/);
+BENCHMARK_EXPORT int main([[maybe_unused]] const int argc, [[maybe_unused]] char** const argv);
 BENCHMARK_MAIN();

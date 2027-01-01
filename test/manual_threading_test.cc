@@ -1,9 +1,4 @@
-
-#include <memory>
 #undef NDEBUG
-
-#include <chrono>
-#include <thread>
 
 #include "../src/timers.h"
 #include "benchmark/benchmark_api.h"
@@ -11,111 +6,130 @@
 #include "benchmark/registration.h"
 #include "benchmark/state.h"
 
-namespace {
+#include <cassert>
 
-const std::chrono::duration<double, std::milli> time_frame(50);
-const double time_frame_in_sec(
-    std::chrono::duration_cast<std::chrono::duration<double, std::ratio<1, 1>>>(
-        time_frame)
-        .count());
+#include <chrono>
+#include <functional>
+#include <memory>
+#include <thread>
+#include <vector>
 
-void MyBusySpinwait() {
-  const auto start = benchmark::ChronoClockNow();
+namespace
+{
 
-  while (true) {
-    const auto now = benchmark::ChronoClockNow();
-    const auto elapsed = now - start;
+    const std::chrono::duration<double, std::milli> time_frame{ 50 };
+    const double time_frame_in_sec{
+        std::chrono::duration_cast<std::chrono::duration<double, std::ratio<1, 1>>>(
+            time_frame)
+            .count()
+    };
 
-    if (std::chrono::duration<double, std::chrono::seconds::period>(elapsed) >=
-        time_frame) {
-      return;
-    }
-  }
-}
+    void MyBusySpinwait()
+    {
+        const auto start{ benchmark::ChronoClockNow() };
 
-int numRunThreadsCalled_ = 0;
+        while (true)
+        {
+            const auto now{ benchmark::ChronoClockNow() };
+            const auto elapsed{ now - start };
 
-class ManualThreadRunner : public benchmark::ThreadRunnerBase {
- public:
-  explicit ManualThreadRunner(int num_threads)
-      : pool(static_cast<size_t>(num_threads - 1)) {}
-
-  void RunThreads(const std::function<void(int)>& fn) final {
-    for (std::size_t ti = 0; ti < pool.size(); ++ti) {
-      pool[ti] = std::thread(fn, static_cast<int>(ti + 1));
-    }
-
-    fn(0);
-
-    for (std::thread& thread : pool) {
-      thread.join();
+            if (std::chrono::duration<double, std::chrono::seconds::period>(elapsed) >=
+                time_frame)
+            {
+                return;
+            }
+        }
     }
 
-    ++numRunThreadsCalled_;
-  }
+    int numRunThreadsCalled_{ 0 };
 
- private:
-  std::vector<std::thread> pool;
-};
+    class ManualThreadRunner : public benchmark::ThreadRunnerBase
+    {
+    public:
+        explicit ManualThreadRunner(const int num_threads)
+            : pool(static_cast<std::size_t>(num_threads - 1)) {}
 
-// ========================================================================= //
-// --------------------------- TEST CASES BEGIN ---------------------------- //
-// ========================================================================= //
+        void RunThreads(const std::function<void(int)>& fn) final
+        {
+            for (std::size_t ti{ 0U }; ti < pool.size(); ++ti)
+            {
+                pool[ti] = std::thread(fn, static_cast<int>(ti + 1U));
+            }
 
-// ========================================================================= //
-// BM_ManualThreading
-// Creation of threads is done before the start of the measurement,
-// joining after the finish of the measurement.
-void BM_ManualThreading(benchmark::State& state) {
-  for (auto _ : state) {
-    MyBusySpinwait();
-    state.SetIterationTime(time_frame_in_sec);
-  }
-  state.counters["invtime"] =
-      benchmark::Counter{1, benchmark::Counter::kIsRate};
-}
+            fn(0);
 
-}  // end namespace
+            for (std::thread& thread : pool)
+            {
+                thread.join();
+            }
+
+            ++numRunThreadsCalled_;
+        }
+
+    private:
+        std::vector<std::thread> pool;
+    };
+
+    // ========================================================================= //
+    // --------------------------- TEST CASES BEGIN ---------------------------- //
+    // ========================================================================= //
+
+    // ========================================================================= //
+    // BM_ManualThreading
+    // Creation of threads is done before the start of the measurement,
+    // joining after the finish of the measurement.
+    void BM_ManualThreading(benchmark::State& state)
+    {
+        for ([[maybe_unused]] const auto _ : state)
+        {
+            MyBusySpinwait();
+            state.SetIterationTime(time_frame_in_sec);
+        }
+        state.counters["invtime"] =
+            benchmark::Counter{ 1, benchmark::Counter::kIsRate };
+    }
+
+} // end namespace
 
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(1);
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(1)
     ->UseRealTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(1)
     ->UseManualTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(1)
     ->MeasureProcessCPUTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(1)
     ->MeasureProcessCPUTime()
     ->UseRealTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(1)
     ->MeasureProcessCPUTime()
@@ -123,43 +137,43 @@ BENCHMARK(BM_ManualThreading)
 
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(2);
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(2)
     ->UseRealTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(2)
     ->UseManualTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(2)
     ->MeasureProcessCPUTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(2)
     ->MeasureProcessCPUTime()
     ->UseRealTime();
 BENCHMARK(BM_ManualThreading)
     ->Iterations(1)
-    ->ThreadRunner([](int num_threads) {
-      return std::make_unique<ManualThreadRunner>(num_threads);
+    ->ThreadRunner([](const int num_threads) {
+        return std::make_unique<ManualThreadRunner>(num_threads);
     })
     ->Threads(2)
     ->MeasureProcessCPUTime()
@@ -169,10 +183,11 @@ BENCHMARK(BM_ManualThreading)
 // ---------------------------- TEST CASES END ----------------------------- //
 // ========================================================================= //
 
-int main(int argc, char* argv[]) {
-  benchmark::MaybeReenterWithoutASLR(argc, argv);
-  benchmark::Initialize(&argc, argv);
-  benchmark::RunSpecifiedBenchmarks();
-  benchmark::Shutdown();
-  assert(numRunThreadsCalled_ > 0);
+int main(int argc, char* argv[])
+{
+    benchmark::MaybeReenterWithoutASLR(argc, argv);
+    benchmark::Initialize(&argc, argv);
+    benchmark::RunSpecifiedBenchmarks();
+    benchmark::Shutdown();
+    assert(numRunThreadsCalled_ > 0);
 }

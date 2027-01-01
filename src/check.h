@@ -1,14 +1,14 @@
 #ifndef CHECK_H_
 #define CHECK_H_
 
+#include "benchmark/export.h"
+#include "internal_macros.h"
+#include "log.h"
+
 #include <cmath>
 #include <cstdlib>
 #include <ostream>
 #include <string_view>
-
-#include "benchmark/export.h"
-#include "internal_macros.h"
-#include "log.h"
 
 #if defined(__GNUC__) || defined(__clang__)
 #define BENCHMARK_NOEXCEPT noexcept
@@ -27,67 +27,73 @@
 #define BENCHMARK_NOEXCEPT_OP(x)
 #endif
 
-namespace benchmark {
-namespace internal {
+namespace benchmark
+{
+    namespace internal
+    {
 
-typedef void(AbortHandlerT)();
+        using AbortHandlerT = void();
 
-BENCHMARK_EXPORT
-AbortHandlerT*& GetAbortHandler();
+        BENCHMARK_EXPORT
+        [[nodiscard]] AbortHandlerT*& GetAbortHandler();
 
-BENCHMARK_NORETURN inline void CallAbortHandler() {
-  GetAbortHandler()();
-  std::flush(std::cout);
-  std::flush(std::cerr);
-  std::abort();  // fallback to enforce noreturn
-}
+        BENCHMARK_NORETURN inline void CallAbortHandler()
+        {
+            GetAbortHandler()();
+            std::flush(std::cout);
+            std::flush(std::cerr);
+            std::abort(); // fallback to enforce noreturn
+        }
 
-// CheckHandler is the class constructed by failing BM_CHECK macros.
-// CheckHandler will log information about the failures and abort when it is
-// destructed.
-class CheckHandler {
- public:
-  CheckHandler(std::string_view check, std::string_view file,
-               std::string_view func, int line)
-      : log_(GetErrorLogInstance()) {
-    log_ << file << ":" << line << ": " << func << ": Check `" << check
-         << "' failed. ";
-  }
+        // CheckHandler is the class constructed by failing BM_CHECK macros.
+        // CheckHandler will log information about the failures and abort when it is
+        // destructed.
+        class CheckHandler
+        {
+        public:
+            CheckHandler(const std::string_view check, const std::string_view file,
+                         const std::string_view func, const int line)
+                : log_(GetErrorLogInstance())
+            {
+                log_ << file << ":" << line << ": " << func << ": Check `" << check
+                     << "' failed. ";
+            }
 
-  LogType& GetLog() { return log_; }
+            LogType& GetLog() { return log_; }
 
 #if defined(COMPILER_MSVC)
 #pragma warning(push)
 #pragma warning(disable : 4722)
 #endif
-  BENCHMARK_NORETURN ~CheckHandler() BENCHMARK_NOEXCEPT_OP(false) {
-    log_ << '\n';
-    CallAbortHandler();
-  }
+            BENCHMARK_NORETURN ~CheckHandler() BENCHMARK_NOEXCEPT_OP(false)
+            {
+                log_ << '\n';
+                CallAbortHandler();
+            }
 #if defined(COMPILER_MSVC)
 #pragma warning(pop)
 #endif
 
-  CheckHandler& operator=(const CheckHandler&) = delete;
-  CheckHandler(const CheckHandler&) = delete;
-  CheckHandler() = delete;
+            CheckHandler& operator=(const CheckHandler&) = delete;
+            CheckHandler(const CheckHandler&) = delete;
+            CheckHandler() = delete;
 
- private:
-  LogType& log_;
-};
+        private:
+            LogType& log_;
+        };
 
-}  // end namespace internal
-}  // end namespace benchmark
+    } // end namespace internal
+} // end namespace benchmark
 
 // Like BM_CHECK, but enabled in every build configuration. Reserved for
 // invariants that are cheap enough to verify unconditionally and that must not
 // be violated silently in a release build.
-#define BM_CHECK_ALWAYS(b)                                   \
-  (b ? ::benchmark::internal::GetNullLogInstance()           \
-     : ::benchmark::internal::CheckHandler(                  \
-           std::string_view(#b), std::string_view(__FILE__), \
-           std::string_view(__func__), __LINE__)             \
-           .GetLog())
+#define BM_CHECK_ALWAYS(b)                                     \
+    (b ? ::benchmark::internal::GetNullLogInstance()           \
+       : ::benchmark::internal::CheckHandler(                  \
+             std::string_view(#b), std::string_view(__FILE__), \
+             std::string_view(__func__), __LINE__)             \
+             .GetLog())
 
 // The BM_CHECK macro returns a std::ostream object that can have extra
 // information written to it.

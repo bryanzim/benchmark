@@ -1,5 +1,9 @@
 #Enable the tests
 
+if(BENCHMARK_EXTRA_WARNING_FLAGS)
+  add_compile_options(${BENCHMARK_EXTRA_WARNING_FLAGS})
+endif()
+
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 
 find_package(Threads REQUIRED)

@@ -20,52 +20,67 @@
 #pragma warning(disable : 4251)
 #endif
 
+#include "benchmark/export.h"
+#include "benchmark/macros.h"
+
 #include <string>
 #include <vector>
 
-#include "benchmark/macros.h"
+namespace benchmark
+{
 
-namespace benchmark {
+    struct BENCHMARK_EXPORT CPUInfo
+    {
+        struct CacheInfo
+        {
+            std::string type;
+            int level;
+            int size;
+            int num_sharing;
+        };
 
-struct BENCHMARK_EXPORT CPUInfo {
-  struct CacheInfo {
-    std::string type;
-    int level;
-    int size;
-    int num_sharing;
-  };
+        enum Scaling
+        {
+            UNKNOWN,
+            ENABLED,
+            DISABLED
+        };
 
-  enum Scaling { UNKNOWN, ENABLED, DISABLED };
+        int num_cpus;
+        Scaling scaling;
+        double cycles_per_second;
+        std::vector<CacheInfo> caches;
+        std::vector<double> load_avg;
 
-  int num_cpus;
-  Scaling scaling;
-  double cycles_per_second;
-  std::vector<CacheInfo> caches;
-  std::vector<double> load_avg;
+        static const CPUInfo& Get();
 
-  static const CPUInfo& Get();
+    private:
+        explicit CPUInfo();
+        BENCHMARK_DISALLOW_COPY_AND_ASSIGN(CPUInfo);
+    };
 
- private:
-  CPUInfo();
-  BENCHMARK_DISALLOW_COPY_AND_ASSIGN(CPUInfo);
-};
+    struct BENCHMARK_EXPORT SystemInfo
+    {
+        enum class ASLR
+        {
+            UNKNOWN,
+            ENABLED,
+            DISABLED
+        };
 
-struct BENCHMARK_EXPORT SystemInfo {
-  enum class ASLR { UNKNOWN, ENABLED, DISABLED };
+        std::string name;
+        ASLR ASLRStatus;
+        static const SystemInfo& Get();
 
-  std::string name;
-  ASLR ASLRStatus;
-  static const SystemInfo& Get();
+    private:
+        explicit SystemInfo();
+        BENCHMARK_DISALLOW_COPY_AND_ASSIGN(SystemInfo);
+    };
 
- private:
-  SystemInfo();
-  BENCHMARK_DISALLOW_COPY_AND_ASSIGN(SystemInfo);
-};
-
-}  // namespace benchmark
+} // namespace benchmark
 
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
 
-#endif  // BENCHMARK_SYSINFO_H_
+#endif // BENCHMARK_SYSINFO_H_

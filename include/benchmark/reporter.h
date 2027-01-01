@@ -21,12 +21,6 @@
 #pragma warning(disable : 4251)
 #endif
 
-#include <cassert>
-#include <iostream>
-#include <set>
-#include <string>
-#include <vector>
-
 #include "benchmark/counter.h"
 #include "benchmark/macros.h"
 #include "benchmark/managers.h"
@@ -34,217 +28,256 @@
 #include "benchmark/sysinfo.h"
 #include "benchmark/types.h"
 
-namespace benchmark {
+#include <cassert>
 
-namespace internal {
-class BenchmarkInstance;
-}  // namespace internal
+#include <cstddef>
+#include <cstdint>
+#include <iostream>
+#include <set>
+#include <string>
+#include <vector>
 
-struct BENCHMARK_EXPORT BenchmarkName {
-  std::string function_name;
-  std::string args;
-  std::string min_time;
-  std::string min_warmup_time;
-  std::string iterations;
-  std::string repetitions;
-  std::string time_type;
-  std::string threads;
+namespace benchmark
+{
 
-  std::string str() const;
-};
+    namespace internal
+    {
+        class BenchmarkInstance;
+    } // namespace internal
 
-class BENCHMARK_EXPORT BenchmarkReporter {
- public:
-  struct Context {
-    CPUInfo const& cpu_info;
-    SystemInfo const& sys_info;
-    size_t name_field_width = 0;
-    static const char* executable_name;
-    Context();
-  };
+    struct BENCHMARK_EXPORT BenchmarkName
+    {
+        std::string function_name;
+        std::string args;
+        std::string min_time;
+        std::string min_warmup_time;
+        std::string iterations;
+        std::string repetitions;
+        std::string time_type;
+        std::string threads;
 
-  struct BENCHMARK_EXPORT Run {
-    static const int64_t no_repetition_index = -1;
-    enum RunType { RT_Iteration, RT_Aggregate };
+        std::string str() const;
+    };
 
-    Run()
-        : run_type(RT_Iteration),
-          aggregate_unit(kTime),
-          skipped(internal::NotSkipped),
-          iterations(1),
-          threads(1),
-          time_unit(kNanosecond),
-          real_accumulated_time(0),
-          cpu_accumulated_time(0),
-          max_heapbytes_used(0),
-          use_real_time_for_initial_big_o(false),
-          complexity(oNone),
-          complexity_lambda(),
-          statistics(),
-          report_big_o(false),
-          report_rms(false),
-          allocs_per_iter(0.0) {}
+    class BENCHMARK_EXPORT BenchmarkReporter
+    {
+    public:
+        struct Context
+        {
+            const CPUInfo& cpu_info;
+            const SystemInfo& sys_info;
+            std::size_t name_field_width{ 0U };
+            static const char* executable_name;
+            explicit Context();
+        };
 
-    std::string benchmark_name() const;
-    BenchmarkName run_name;
-    int64_t family_index;
-    int64_t per_family_instance_index;
-    RunType run_type;
-    std::string aggregate_name;
-    StatisticUnit aggregate_unit;
-    std::string report_label;
-    internal::Skipped skipped;
-    std::string skip_message;
+        struct BENCHMARK_EXPORT Run
+        {
+            static const std::int64_t no_repetition_index{ -1 };
+            enum RunType
+            {
+                RT_Iteration,
+                RT_Aggregate
+            };
 
-    IterationCount iterations;
-    int64_t threads;
-    int64_t repetition_index;
-    int64_t repetitions;
-    TimeUnit time_unit;
-    double real_accumulated_time;
-    double cpu_accumulated_time;
+            explicit Run()
+                : run_type{ RT_Iteration },
+                  aggregate_unit{ kTime },
+                  skipped{ internal::NotSkipped },
+                  iterations{ 1 },
+                  threads{ 1 },
+                  time_unit{ kNanosecond },
+                  real_accumulated_time{ 0 },
+                  cpu_accumulated_time{ 0 },
+                  max_heapbytes_used{ 0 },
+                  use_real_time_for_initial_big_o{ false },
+                  complexity{ oNone },
+                  complexity_lambda{},
+                  statistics{},
+                  report_big_o{ false },
+                  report_rms{ false },
+                  allocs_per_iter{ 0.0 } {}
 
-    double GetAdjustedRealTime() const;
-    double GetAdjustedCPUTime() const;
+            std::string benchmark_name() const;
+            BenchmarkName run_name;
+            std::int64_t family_index;
+            std::int64_t per_family_instance_index;
+            RunType run_type;
+            std::string aggregate_name;
+            StatisticUnit aggregate_unit;
+            std::string report_label;
+            internal::Skipped skipped;
+            std::string skip_message;
 
-    double max_heapbytes_used;
-    bool use_real_time_for_initial_big_o;
-    BigO complexity;
-    BigOFunc* complexity_lambda;
-    OptionalComplexityN complexity_n;
-    const std::vector<internal::Statistics>* statistics;
-    bool report_big_o;
-    bool report_rms;
-    UserCounters counters;
-    MemoryManager::Result memory_result;
-    double allocs_per_iter;
-  };
+            IterationCount iterations;
+            std::int64_t threads;
+            std::int64_t repetition_index;
+            std::int64_t repetitions;
+            TimeUnit time_unit;
+            double real_accumulated_time;
+            double cpu_accumulated_time;
 
-  struct PerFamilyRunReports {
-    PerFamilyRunReports() : num_runs_total(0), num_runs_done(0) {}
-    int num_runs_total;
-    int num_runs_done;
-    std::vector<BenchmarkReporter::Run> Runs;
-  };
+            double GetAdjustedRealTime() const;
+            double GetAdjustedCPUTime() const;
 
-  BenchmarkReporter();
-  virtual bool ReportContext(const Context& context) = 0;
-  virtual void ReportRunsConfig(double /*min_time*/,
-                                bool /*has_explicit_iters*/,
-                                IterationCount /*iters*/) {}
-  virtual void ReportRuns(const std::vector<Run>& report) = 0;
-  virtual void Finalize() {}
+            double max_heapbytes_used;
+            bool use_real_time_for_initial_big_o;
+            BigO complexity;
+            BigOFunc* complexity_lambda;
+            OptionalComplexityN complexity_n;
+            const std::vector<internal::Statistics>* statistics;
+            bool report_big_o;
+            bool report_rms;
+            UserCounters counters;
+            MemoryManager::Result memory_result;
+            double allocs_per_iter;
+        };
 
-  // Called instead of running the benchmarks when `--benchmark_list_tests`
-  // is specified, with the benchmarks that were selected to run. The default
-  // implementation prints one benchmark name per line without any markup.
-  virtual void List(const std::vector<internal::BenchmarkInstance>& benchmarks);
+        struct PerFamilyRunReports
+        {
+            explicit PerFamilyRunReports() : num_runs_total{ 0 }, num_runs_done{ 0 } {}
+            int num_runs_total;
+            int num_runs_done;
+            std::vector<BenchmarkReporter::Run> Runs;
+        };
 
-  void SetOutputStream(std::ostream* out) {
-    assert(out);
-    output_stream_ = out;
-  }
-  void SetErrorStream(std::ostream* err) {
-    assert(err);
-    error_stream_ = err;
-  }
-  std::ostream& GetOutputStream() const { return *output_stream_; }
-  std::ostream& GetErrorStream() const { return *error_stream_; }
-  virtual ~BenchmarkReporter();
-  static void PrintBasicContext(std::ostream* out, Context const& context);
+        explicit BenchmarkReporter();
+        virtual bool ReportContext(const Context& context) = 0;
+        virtual void ReportRunsConfig(
+            BENCHMARK_UNUSED const double min_time,
+            BENCHMARK_UNUSED const bool has_explicit_iters,
+            BENCHMARK_UNUSED const IterationCount iters)
+        {
+            BENCHMARK_UNUSED_TOUCH(min_time);
+            BENCHMARK_UNUSED_TOUCH(has_explicit_iters);
+            BENCHMARK_UNUSED_TOUCH(iters);
+        }
+        virtual void ReportRuns(const std::vector<Run>& report) = 0;
+        virtual void Finalize() {}
 
- private:
-  std::ostream* output_stream_;
-  std::ostream* error_stream_;
-};
+        // Called instead of running the benchmarks when `--benchmark_list_tests`
+        // is specified, with the benchmarks that were selected to run. The default
+        // implementation prints one benchmark name per line without any markup.
+        virtual void List(const std::vector<internal::BenchmarkInstance>& benchmarks);
 
-class BENCHMARK_EXPORT ConsoleReporter : public BenchmarkReporter {
- public:
-  enum OutputOptions {
-    OO_None = 0,
-    OO_Color = 1,
-    OO_Tabular = 2,
-    OO_ColorTabular = OO_Color | OO_Tabular,
-    OO_Defaults = OO_ColorTabular
-  };
-  explicit ConsoleReporter(OutputOptions opts_ = OO_Defaults)
-      : output_options_(opts_), name_field_width_(0), printed_header_(false) {}
+        void SetOutputStream(std::ostream* const out)
+        {
+            assert(out);
+            output_stream_ = out;
+        }
+        void SetErrorStream(std::ostream* const err)
+        {
+            assert(err);
+            error_stream_ = err;
+        }
+        std::ostream& GetOutputStream() const noexcept { return *output_stream_; }
+        std::ostream& GetErrorStream() const noexcept { return *error_stream_; }
+        virtual ~BenchmarkReporter();
+        static void PrintBasicContext(std::ostream* const out,
+                                      const Context& context);
 
-  bool ReportContext(const Context& context) override;
-  void ReportRuns(const std::vector<Run>& reports) override;
+    private:
+        std::ostream* output_stream_;
+        std::ostream* error_stream_;
+    };
 
- protected:
-  virtual void PrintRunData(const Run& result);
-  virtual void PrintHeader(const Run& run);
+    class BENCHMARK_EXPORT ConsoleReporter : public BenchmarkReporter
+    {
+    public:
+        enum OutputOptions
+        {
+            OO_None = 0,
+            OO_Color = 1,
+            OO_Tabular = 2,
+            OO_ColorTabular = OO_Color | OO_Tabular,
+            OO_Defaults = OO_ColorTabular
+        };
+        explicit ConsoleReporter(const OutputOptions opts_ = OO_Defaults)
+            : output_options_{ opts_ }, name_field_width_{ 0U }, printed_header_{
+                  false
+              } {}
 
-  OutputOptions output_options_;
-  size_t name_field_width_;
-  UserCounters prev_counters_;
-  bool printed_header_;
-};
+        bool ReportContext(const Context& context) override;
+        void ReportRuns(const std::vector<Run>& reports) override;
 
-class BENCHMARK_EXPORT JSONReporter : public BenchmarkReporter {
- public:
-  JSONReporter() : first_report_(true) {}
-  bool ReportContext(const Context& context) override;
-  void ReportRuns(const std::vector<Run>& reports) override;
-  void Finalize() override;
-  void List(
-      const std::vector<internal::BenchmarkInstance>& benchmarks) override;
+    protected:
+        virtual void PrintRunData(const Run& result);
+        virtual void PrintHeader(const Run& run);
 
- private:
-  void PrintRunData(const Run& run);
-  bool first_report_;
-};
+        OutputOptions output_options_;
+        std::size_t name_field_width_;
+        UserCounters prev_counters_;
+        bool printed_header_;
+    };
 
-class BENCHMARK_EXPORT BENCHMARK_DEPRECATED_MSG(
-    "The CSV Reporter will be removed in a future release") CSVReporter
-    : public BenchmarkReporter {
- public:
-  CSVReporter() : printed_header_(false) {}
-  bool ReportContext(const Context& context) override;
-  void ReportRuns(const std::vector<Run>& reports) override;
-  void List(
-      const std::vector<internal::BenchmarkInstance>& benchmarks) override;
+    class BENCHMARK_EXPORT JSONReporter : public BenchmarkReporter
+    {
+    public:
+        explicit JSONReporter() : first_report_{ true } {}
+        bool ReportContext(const Context& context) override;
+        void ReportRuns(const std::vector<Run>& reports) override;
+        void Finalize() override;
+        void List(
+            const std::vector<internal::BenchmarkInstance>& benchmarks) override;
 
- private:
-  void PrintRunData(const Run& run);
-  bool printed_header_;
-  std::set<std::string> user_counter_names_;
-};
+    private:
+        void PrintRunData(const Run& run);
+        bool first_report_;
+    };
 
-inline const char* GetTimeUnitString(TimeUnit unit) {
-  switch (unit) {
-    case kSecond:
-      return "s";
-    case kMillisecond:
-      return "ms";
-    case kMicrosecond:
-      return "us";
-    case kNanosecond:
-      return "ns";
-  }
-  BENCHMARK_UNREACHABLE();
-}
+    class BENCHMARK_EXPORT BENCHMARK_DEPRECATED_MSG(
+        "The CSV Reporter will be removed in a future release") CSVReporter
+        : public BenchmarkReporter
+    {
+    public:
+        explicit CSVReporter() : printed_header_{ false } {}
+        bool ReportContext(const Context& context) override;
+        void ReportRuns(const std::vector<Run>& reports) override;
+        void List(
+            const std::vector<internal::BenchmarkInstance>& benchmarks) override;
 
-inline double GetTimeUnitMultiplier(TimeUnit unit) {
-  switch (unit) {
-    case kSecond:
-      return 1;
-    case kMillisecond:
-      return 1e3;
-    case kMicrosecond:
-      return 1e6;
-    case kNanosecond:
-      return 1e9;
-  }
-  BENCHMARK_UNREACHABLE();
-}
+    private:
+        void PrintRunData(const Run& run);
+        bool printed_header_;
+        std::set<std::string> user_counter_names_;
+    };
 
-}  // namespace benchmark
+    inline const char* GetTimeUnitString(const TimeUnit unit) noexcept
+    {
+        switch (unit)
+        {
+        case kSecond:
+            return "s";
+        case kMillisecond:
+            return "ms";
+        case kMicrosecond:
+            return "us";
+        case kNanosecond:
+            return "ns";
+        }
+        BENCHMARK_UNREACHABLE();
+    }
+
+    inline double GetTimeUnitMultiplier(const TimeUnit unit) noexcept
+    {
+        switch (unit)
+        {
+        case kSecond:
+            return 1;
+        case kMillisecond:
+            return 1e3;
+        case kMicrosecond:
+            return 1e6;
+        case kNanosecond:
+            return 1e9;
+        }
+        BENCHMARK_UNREACHABLE();
+    }
+
+} // namespace benchmark
 
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
 
-#endif  // BENCHMARK_REPORTER_H_
+#endif // BENCHMARK_REPORTER_H_

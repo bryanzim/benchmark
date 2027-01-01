@@ -1,137 +1,168 @@
-#include <sstream>
-#include <string>
-#include <vector>
-
 #include "benchmark/benchmark_api.h"
 #include "benchmark/managers.h"
 #include "benchmark/reporter.h"
 #include "benchmark/state.h"
-#include "gtest/gtest.h"
 
-namespace {
+#include <gtest/gtest.h>
 
-using benchmark::Benchmark;
-using benchmark::BenchmarkReporter;
-using benchmark::ClearRegisteredBenchmarks;
-using benchmark::ConsoleReporter;
-using benchmark::JSONReporter;
-using benchmark::MemoryManager;
-using benchmark::RegisterBenchmark;
-using benchmark::RegisterMemoryManager;
-using benchmark::RunSpecifiedBenchmarks;
-using benchmark::State;
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
 
-constexpr int N_REPETITIONS = 100;
-constexpr int N_ITERATIONS = 1;
+namespace
+{
 
-int num_allocs = 0;
-int max_bytes_used = 0;
-int total_allocated_bytes = 0;
-int net_heap_growth = 0;
+    using benchmark::Benchmark;
+    using benchmark::BenchmarkReporter;
+    using benchmark::ClearRegisteredBenchmarks;
+    using benchmark::ConsoleReporter;
+    using benchmark::JSONReporter;
+    using benchmark::MemoryManager;
+    using benchmark::RegisterBenchmark;
+    using benchmark::RegisterMemoryManager;
+    using benchmark::RunSpecifiedBenchmarks;
+    using benchmark::State;
 
-void reset() {
-  num_allocs = 0;
-  max_bytes_used = 0;
-  total_allocated_bytes = 0;
-  net_heap_growth = 0;
-}
-class TestMemoryManager : public MemoryManager {
-  void Start() override {}
-  void Stop(Result& result) override {
-    result.num_allocs = num_allocs;
-    result.net_heap_growth = net_heap_growth;
-    result.max_bytes_used = max_bytes_used;
-    result.total_allocated_bytes = total_allocated_bytes;
+    constexpr int N_REPETITIONS{ 100 };
+    constexpr int N_ITERATIONS{ 1 };
 
-    num_allocs += 1;
-    max_bytes_used += 2;
-    net_heap_growth += 4;
-    total_allocated_bytes += 10;
-  }
-};
+    int num_allocs{ 0 };
+    int max_bytes_used{ 0 };
+    int total_allocated_bytes{ 0 };
+    int net_heap_growth{ 0 };
 
-class TestReporter : public ConsoleReporter {
- public:
-  TestReporter() = default;
-  virtual ~TestReporter() = default;
+    void reset()
+    {
+        num_allocs = 0;
+        max_bytes_used = 0;
+        total_allocated_bytes = 0;
+        net_heap_growth = 0;
+    }
+    class TestMemoryManager : public MemoryManager
+    {
+    public:
+        explicit TestMemoryManager() = default;
 
-  bool ReportContext(const Context& /*unused*/) override { return true; }
+        void Start() override {}
+        void Stop(Result& result) override
+        {
+            result.num_allocs = num_allocs;
+            result.net_heap_growth = net_heap_growth;
+            result.max_bytes_used = max_bytes_used;
+            result.total_allocated_bytes = total_allocated_bytes;
 
-  void PrintHeader(const Run&) override {}
-  void PrintRunData(const Run& run) override {
-    if (run.repetition_index == -1) return;
-    if (!run.memory_result.memory_iterations) return;
+            num_allocs += 1;
+            max_bytes_used += 2;
+            net_heap_growth += 4;
+            total_allocated_bytes += 10;
+        }
+    };
 
-    store.push_back(run.memory_result);
-  }
+    class TestReporter : public ConsoleReporter
+    {
+    public:
+        explicit TestReporter() = default;
+        ~TestReporter() override = default;
 
-  std::vector<MemoryManager::Result> store;
-};
+        [[nodiscard]] bool ReportContext([[maybe_unused]] const Context& unused) override
+        {
+            return true;
+        }
 
-class MemoryResultsTest : public testing::Test {
- public:
-  Benchmark* bm;
-  TestReporter reporter;
+        void PrintHeader([[maybe_unused]] const Run& run) override {}
+        void PrintRunData(const Run& run) override
+        {
+            if (run.repetition_index == -1)
+            {
+                return;
+            }
+            if (!run.memory_result.memory_iterations)
+            {
+                return;
+            }
 
-  void SetUp() override {
-    bm = RegisterBenchmark("BM", [](State& st) {
-      for (auto _ : st) {
-      }
-    });
-    bm->Repetitions(N_REPETITIONS);
-    bm->Iterations(N_ITERATIONS);
-    reset();
-  }
-  void TearDown() override { ClearRegisteredBenchmarks(); }
-};
+            store.push_back(run.memory_result);
+        }
 
-TEST_F(MemoryResultsTest, NoMMTest) {
-  RunSpecifiedBenchmarks(&reporter);
-  EXPECT_EQ(reporter.store.size(), 0);
-}
+        std::vector<MemoryManager::Result> store;
+    };
 
-TEST_F(MemoryResultsTest, ResultsTest) {
-  auto mm = std::make_unique<TestMemoryManager>();
-  RegisterMemoryManager(mm.get());
+    class MemoryResultsTest : public testing::Test
+    {
+    public:
+        explicit MemoryResultsTest() = default;
 
-  RunSpecifiedBenchmarks(&reporter);
-  EXPECT_EQ(reporter.store.size(), N_REPETITIONS);
+        Benchmark* bm;
+        TestReporter reporter;
 
-  for (size_t i = 0; i < reporter.store.size(); i++) {
-    EXPECT_EQ(reporter.store[i].num_allocs, static_cast<int64_t>(i));
-    EXPECT_EQ(reporter.store[i].max_bytes_used, static_cast<int64_t>(i) * 2);
-    EXPECT_EQ(reporter.store[i].net_heap_growth, static_cast<int64_t>(i) * 4);
-    EXPECT_EQ(reporter.store[i].total_allocated_bytes,
-              static_cast<int64_t>(i) * 10);
-  }
-}
+        void SetUp() override
+        {
+            bm = RegisterBenchmark("BM", [](State& st) {
+                for ([[maybe_unused]] const auto _ : st)
+                {
+                }
+            });
+            bm->Repetitions(N_REPETITIONS);
+            bm->Iterations(N_ITERATIONS);
+            reset();
+        }
+        void TearDown() override { ClearRegisteredBenchmarks(); }
+    };
 
-TEST_F(MemoryResultsTest, JSONReporterIncludesMemoryMetrics) {
-  BenchmarkReporter::Run run;
-  run.run_name.function_name = "BM";
-  run.family_index = 0;
-  run.per_family_instance_index = 0;
-  run.repetitions = 1;
-  run.repetition_index = 0;
-  run.threads = 1;
-  run.iterations = 4;
-  run.time_unit = benchmark::kSecond;
-  run.real_accumulated_time = 4.0;
-  run.cpu_accumulated_time = 2.0;
-  run.memory_result.memory_iterations = 4;
-  run.memory_result.num_allocs = 8;
-  run.memory_result.max_bytes_used = 4096;
-  run.memory_result.total_allocated_bytes = 16384;
-  run.memory_result.net_heap_growth = 512;
-  run.allocs_per_iter = 2.0;
+    TEST_F(MemoryResultsTest, NoMMTest)
+    {
+        RunSpecifiedBenchmarks(&reporter);
+        EXPECT_EQ(reporter.store.size(), 0U);
+    }
 
-  std::ostringstream out;
-  JSONReporter json_reporter;
-  json_reporter.SetOutputStream(&out);
-  json_reporter.ReportRuns({run});
+    TEST_F(MemoryResultsTest, ResultsTest)
+    {
+        const auto mm{ std::make_unique<TestMemoryManager>() };
+        RegisterMemoryManager(mm.get());
 
-  EXPECT_EQ(out.str(),
-            R"(    {
+        RunSpecifiedBenchmarks(&reporter);
+        EXPECT_EQ(reporter.store.size(), static_cast<std::size_t>(N_REPETITIONS));
+
+        for (std::size_t i{ 0U }; i < reporter.store.size(); ++i)
+        {
+            EXPECT_EQ(reporter.store[i].num_allocs, static_cast<std::int64_t>(i));
+            EXPECT_EQ(reporter.store[i].max_bytes_used, static_cast<std::int64_t>(i) * 2);
+            EXPECT_EQ(reporter.store[i].net_heap_growth, static_cast<std::int64_t>(i) * 4);
+            EXPECT_EQ(reporter.store[i].total_allocated_bytes,
+                      static_cast<std::int64_t>(i) * 10);
+        }
+    }
+
+    TEST_F(MemoryResultsTest, JSONReporterIncludesMemoryMetrics)
+    {
+        BenchmarkReporter::Run run;
+        run.run_name.function_name = "BM";
+        run.family_index = 0;
+        run.per_family_instance_index = 0;
+        run.repetitions = 1;
+        run.repetition_index = 0;
+        run.threads = 1;
+        run.iterations = 4;
+        run.time_unit = benchmark::kSecond;
+        run.real_accumulated_time = 4.0;
+        run.cpu_accumulated_time = 2.0;
+        run.memory_result.memory_iterations = 4;
+        run.memory_result.num_allocs = 8;
+        run.memory_result.max_bytes_used = 4096;
+        run.memory_result.total_allocated_bytes = 16384;
+        run.memory_result.net_heap_growth = 512;
+        run.allocs_per_iter = 2.0;
+
+        std::ostringstream out;
+        JSONReporter json_reporter;
+        json_reporter.SetOutputStream(&out);
+        json_reporter.ReportRuns({ run });
+
+        EXPECT_EQ(out.str(),
+                  R"(    {
       "name": "BM",
       "family_index": 0,
       "per_family_instance_index": 0,
@@ -150,6 +181,6 @@ TEST_F(MemoryResultsTest, JSONReporterIncludesMemoryMetrics) {
       "total_allocated_bytes": 16384,
       "net_heap_growth": 512
     })");
-}
+    }
 
-}  // namespace
+} // namespace

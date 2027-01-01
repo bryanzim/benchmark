@@ -1,7 +1,8 @@
 #include <chrono>
 
-int main() {
-    typedef std::chrono::steady_clock Clock;
-    Clock::time_point tp = Clock::now();
-    ((void)tp);
+int main()
+{
+    using Clock = std::chrono::steady_clock;
+    [[maybe_unused]] const Clock::time_point tp{ Clock::now() };
+    return 0;
 }

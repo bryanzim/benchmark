@@ -1,7 +1,7 @@
 # Require CMake 3.13. If available, use the policies up to CMake 3.22.
 cmake_minimum_required (VERSION 3.13...3.22)
 
-project (benchmark VERSION 1.10.0 LANGUAGES CXX)
+project (benchmark VERSION 1.10.0 LANGUAGES C CXX)
 
 option(BENCHMARK_ENABLE_TESTING "Enable testing of the benchmark library." ON)
 option(BENCHMARK_ENABLE_EXCEPTIONS "Enable the use of exceptions in the benchmark library." ON)
@@ -145,11 +145,42 @@ if (BENCHMARK_BUILD_32_BITS)
   add_required_cxx_compiler_flag(-m32)
 endif()
 
-set(BENCHMARK_CXX_STANDARD 17)
-
-set(CMAKE_CXX_STANDARD ${BENCHMARK_CXX_STANDARD})
-set(CMAKE_CXX_STANDARD_REQUIRED YES)
+# Compile this project with the newest C and C++ modes the toolchain supports.
+# MSVC maps C++23 to /std:c++latest. clang-cl maps C++26 to /std:c++latest;
+# named C++23 on clang-cl is not the latest mode. CMAKE_CXX_STANDARD is used
+# instead of a directory-wide /std:c++latest so cxx11_test can still request
+# C++11/14. /Zc:__cplusplus makes MSVC report the selected standard.
+set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_CXX_EXTENSIONS OFF)
+if(MSVC)
+  set(CMAKE_C_STANDARD 23)
+  set(CMAKE_C_STANDARD_REQUIRED OFF)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX26_STANDARD_COMPILE_OPTION)
+    set(CMAKE_CXX_STANDARD 26)
+  else()
+    set(CMAKE_CXX_STANDARD 23)
+  endif()
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus>")
+  message(STATUS "Google Benchmark C standard: /std:clatest")
+  message(STATUS "Google Benchmark C++ standard: /std:c++latest")
+else()
+  if(NOT DEFINED CMAKE_C_STANDARD)
+    set(CMAKE_C_STANDARD 23)
+    set(CMAKE_C_STANDARD_REQUIRED OFF)
+  endif()
+  if(NOT DEFINED CMAKE_CXX_STANDARD)
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.25")
+      set(CMAKE_CXX_STANDARD 26)
+    else()
+      set(CMAKE_CXX_STANDARD 23)
+    endif()
+    set(CMAKE_CXX_STANDARD_REQUIRED OFF)
+  endif()
+  message(STATUS "Google Benchmark C standard: ${CMAKE_C_STANDARD}")
+  message(STATUS "Google Benchmark C++ standard: ${CMAKE_CXX_STANDARD}")
+endif()
+set(BENCHMARK_CXX_STANDARD ${CMAKE_CXX_STANDARD})
 
 if (MSVC)
   # Turn compiler warnings up to 11
@@ -294,6 +325,93 @@ else()
   set(CMAKE_BUILD_TYPE "${CMAKE_BUILD_TYPE}" CACHE STRING
     "Choose the type of build, options are: None Debug Release RelWithDebInfo MinSizeRel Coverage.")
   add_cxx_compiler_flag(--coverage COVERAGE)
+endif()
+
+# Extra first-party warnings that still compile clean. These are not added to
+# CMAKE_CXX_FLAGS: clang-cl maps -Wall to -Weverything, and several clang-cl
+# extras fail inside googletest while BENCHMARK_ENABLE_WERROR is on.
+set(BENCHMARK_EXTRA_WARNING_FLAGS)
+if(MSVC)
+  set(_benchmark_extra_warning_candidates)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    set(_benchmark_extra_warning_candidates
+      -Wextra
+      -Wconversion
+      -Wsign-conversion
+      -Wshadow
+      -Wold-style-cast
+      -Wcast-qual
+      -Wfloat-equal
+      -Wformat=2
+      -Wundef
+      -Wextra-semi
+      -Wimplicit-fallthrough
+      -Wcast-align
+      -Wdouble-promotion
+      -Wmissing-noreturn
+      -Wswitch-enum
+      -Wunreachable-code
+      -Wzero-as-null-pointer-constant
+      -Wsuggest-override
+      -Wmissing-prototypes
+      -Wmissing-declarations
+      -Wunused
+      -Wpedantic
+      -Wredundant-decls
+      -Wcomma
+      -Wshorten-64-to-32
+      -Wimplicit-int-conversion
+      -Wfloat-conversion
+      -Wenum-conversion
+      -Wnewline-eof
+      -Wloop-analysis
+      -Wrange-loop-analysis
+      -Wmove
+      -Wredundant-move
+      -Wused-but-marked-unused
+      -Wshift-sign-overflow
+      -Wconditional-uninitialized
+      -Wunreachable-code-break)
+  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    set(_benchmark_extra_warning_candidates
+      /permissive-
+      /w14061
+      /w14062
+      /w14100
+      /w14189
+      /w14242
+      /w14244
+      /w14245
+      /w14254
+      /w14263
+      /w14265
+      /w14287
+      /w14296
+      /w14311
+      /w14365
+      /w14388
+      /w14545
+      /w14546
+      /w14547
+      /w14549
+      /w14555
+      /w14619
+      /w14640
+      /w14822
+      /w14826
+      /w14905
+      /w14906
+      /w14928)
+  endif()
+  foreach(_benchmark_extra_warning_flag IN LISTS _benchmark_extra_warning_candidates)
+    string(MAKE_C_IDENTIFIER "${_benchmark_extra_warning_flag}" _benchmark_extra_warning_id)
+    check_cxx_compiler_flag(
+      "${_benchmark_extra_warning_flag}"
+      "BENCHMARK_HAS_WARNING_${_benchmark_extra_warning_id}")
+    if(BENCHMARK_HAS_WARNING_${_benchmark_extra_warning_id})
+      list(APPEND BENCHMARK_EXTRA_WARNING_FLAGS "${_benchmark_extra_warning_flag}")
+    endif()
+  endforeach()
 endif()
 
 if (BENCHMARK_USE_LIBCXX)

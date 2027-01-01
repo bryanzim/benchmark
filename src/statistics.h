@@ -16,30 +16,31 @@
 #ifndef STATISTICS_H_
 #define STATISTICS_H_
 
-#include <vector>
-
 #include "benchmark/export.h"
 #include "benchmark/reporter.h"
 
-namespace benchmark {
+#include <vector>
 
-// Return a vector containing the mean, median and standard deviation
-// information (and any user-specified info) for the specified list of reports.
-// If 'reports' contains less than two non-errored runs an empty vector is
-// returned
-BENCHMARK_EXPORT
-std::vector<BenchmarkReporter::Run> ComputeStats(
-    const std::vector<BenchmarkReporter::Run>& reports);
+namespace benchmark
+{
 
-BENCHMARK_EXPORT
-double StatisticsMean(const std::vector<double>& v);
-BENCHMARK_EXPORT
-double StatisticsMedian(const std::vector<double>& v);
-BENCHMARK_EXPORT
-double StatisticsStdDev(const std::vector<double>& v);
-BENCHMARK_EXPORT
-double StatisticsCV(const std::vector<double>& v);
+    // Return a vector containing the mean, median and standard deviation
+    // information (and any user-specified info) for the specified list of reports.
+    // If 'reports' contains less than two non-errored runs an empty vector is
+    // returned
+    BENCHMARK_EXPORT
+    [[nodiscard]] std::vector<BenchmarkReporter::Run> ComputeStats(
+        const std::vector<BenchmarkReporter::Run>& reports);
 
-}  // end namespace benchmark
+    BENCHMARK_EXPORT
+    [[nodiscard]] double StatisticsMean(const std::vector<double>& v);
+    BENCHMARK_EXPORT
+    [[nodiscard]] double StatisticsMedian(const std::vector<double>& v);
+    BENCHMARK_EXPORT
+    [[nodiscard]] double StatisticsStdDev(const std::vector<double>& v);
+    BENCHMARK_EXPORT
+    [[nodiscard]] double StatisticsCV(const std::vector<double>& v);
 
-#endif  // STATISTICS_H_
+} // end namespace benchmark
+
+#endif // STATISTICS_H_
