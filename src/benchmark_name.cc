@@ -12,49 +12,61 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "benchmark/export.h"
 #include "benchmark/reporter.h"
 
-namespace benchmark {
+#include "benchmark/export.h"
 
-namespace {
+#include <cstddef>
+#include <string>
 
-// Compute the total size of a pack of std::strings
-size_t size_impl() { return 0; }
+namespace benchmark
+{
 
-template <typename Head, typename... Tail>
-size_t size_impl(const Head& head, const Tail&... tail) {
-  return head.size() + size_impl(tail...);
-}
+    namespace
+    {
 
-// Join a pack of std::strings using a delimiter
-// TODO(dominic): use absl::StrJoin
-void join_impl(std::string& /*unused*/, char /*unused*/) {}
+        // Compute the total size of a pack of std::strings
+        [[nodiscard]] constexpr std::size_t size_impl() noexcept { return 0U; }
 
-template <typename Head, typename... Tail>
-void join_impl(std::string& s, const char delimiter, const Head& head,
-               const Tail&... tail) {
-  if (!s.empty() && !head.empty()) {
-    s += delimiter;
-  }
+        template <typename Head, typename... Tail>
+        [[nodiscard]] std::size_t size_impl(const Head& head, const Tail&... tail)
+        {
+            return head.size() + size_impl(tail...);
+        }
 
-  s += head;
+        // Join a pack of std::strings using a delimiter
+        // TODO(dominic): use absl::StrJoin
+        void join_impl([[maybe_unused]] std::string& unused_s,
+                       [[maybe_unused]] const char unused_delimiter) {}
 
-  join_impl(s, delimiter, tail...);
-}
+        template <typename Head, typename... Tail>
+        void join_impl(std::string& s, const char delimiter, const Head& head,
+                       const Tail&... tail)
+        {
+            if ((!s.empty()) && (!head.empty()))
+            {
+                s += delimiter;
+            }
 
-template <typename... Ts>
-std::string join(char delimiter, const Ts&... ts) {
-  std::string s;
-  s.reserve(sizeof...(Ts) + size_impl(ts...));
-  join_impl(s, delimiter, ts...);
-  return s;
-}
-}  // namespace
+            s += head;
 
-BENCHMARK_EXPORT
-std::string BenchmarkName::str() const {
-  return join('/', function_name, args, min_time, min_warmup_time, iterations,
-              repetitions, time_type, threads);
-}
-}  // namespace benchmark
+            join_impl(s, delimiter, tail...);
+        }
+
+        template <typename... Ts>
+        [[nodiscard]] std::string join(const char delimiter, const Ts&... ts)
+        {
+            std::string s;
+            s.reserve(sizeof...(Ts) + size_impl(ts...));
+            join_impl(s, delimiter, ts...);
+            return s;
+        }
+    } // namespace
+
+    BENCHMARK_EXPORT
+    std::string BenchmarkName::str() const
+    {
+        return join('/', function_name, args, min_time, min_warmup_time, iterations,
+                    repetitions, time_type, threads);
+    }
+} // namespace benchmark

@@ -20,274 +20,309 @@
 #pragma warning(disable : 4251)
 #endif
 
-#include <functional>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
-
 #include "benchmark/counter.h"
 #include "benchmark/macros.h"
 #include "benchmark/state.h"
 #include "benchmark/statistics.h"
 #include "benchmark/types.h"
 
-namespace benchmark {
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
-const char kDefaultMinTimeStr[] = "0.5s";
+namespace benchmark
+{
 
-BENCHMARK_EXPORT void MaybeReenterWithoutASLR(int, char**);
+    const char kDefaultMinTimeStr[]{ "0.5s" };
 
-BENCHMARK_EXPORT std::string GetBenchmarkVersion();
+    BENCHMARK_EXPORT void MaybeReenterWithoutASLR(const int argc, char** const argv);
 
-BENCHMARK_EXPORT void PrintDefaultHelp();
+    BENCHMARK_EXPORT std::string GetBenchmarkVersion();
 
-BENCHMARK_EXPORT void Initialize(int* argc, char** argv,
-                                 void (*HelperPrintf)() = PrintDefaultHelp);
-BENCHMARK_EXPORT void Shutdown();
+    BENCHMARK_EXPORT void PrintDefaultHelp();
 
-BENCHMARK_EXPORT bool ReportUnrecognizedArguments(int argc, char** argv);
+    BENCHMARK_EXPORT void Initialize(int* const argc, char** const argv,
+                                     void (*const HelperPrintf)() = PrintDefaultHelp);
+    BENCHMARK_EXPORT void Shutdown();
 
-BENCHMARK_EXPORT std::string GetBenchmarkFilter();
+    BENCHMARK_EXPORT bool ReportUnrecognizedArguments(const int argc,
+                                                      char** const argv);
 
-BENCHMARK_EXPORT void SetBenchmarkFilter(std::string value);
+    BENCHMARK_EXPORT std::string GetBenchmarkFilter();
 
-BENCHMARK_EXPORT int32_t GetBenchmarkVerbosity();
+    BENCHMARK_EXPORT void SetBenchmarkFilter(std::string value);
 
-BENCHMARK_EXPORT std::unique_ptr<BenchmarkReporter>
-CreateDefaultDisplayReporter();
+    BENCHMARK_EXPORT std::int32_t GetBenchmarkVerbosity();
 
-BENCHMARK_EXPORT size_t RunSpecifiedBenchmarks();
-BENCHMARK_EXPORT size_t RunSpecifiedBenchmarks(std::string spec);
+    BENCHMARK_EXPORT std::unique_ptr<BenchmarkReporter>
+    CreateDefaultDisplayReporter();
 
-BENCHMARK_EXPORT size_t
-RunSpecifiedBenchmarks(BenchmarkReporter* display_reporter);
-BENCHMARK_EXPORT size_t
-RunSpecifiedBenchmarks(BenchmarkReporter* display_reporter, std::string spec);
+    BENCHMARK_EXPORT std::size_t RunSpecifiedBenchmarks();
+    BENCHMARK_EXPORT std::size_t RunSpecifiedBenchmarks(std::string spec);
 
-BENCHMARK_EXPORT size_t RunSpecifiedBenchmarks(
-    BenchmarkReporter* display_reporter, BenchmarkReporter* file_reporter);
-BENCHMARK_EXPORT size_t
-RunSpecifiedBenchmarks(BenchmarkReporter* display_reporter,
-                       BenchmarkReporter* file_reporter, std::string spec);
+    BENCHMARK_EXPORT std::size_t
+    RunSpecifiedBenchmarks(BenchmarkReporter* display_reporter);
+    BENCHMARK_EXPORT std::size_t
+    RunSpecifiedBenchmarks(BenchmarkReporter* display_reporter,
+                           std::string spec);
 
-BENCHMARK_EXPORT TimeUnit GetDefaultTimeUnit();
+    BENCHMARK_EXPORT std::size_t RunSpecifiedBenchmarks(
+        BenchmarkReporter* display_reporter,
+        BenchmarkReporter* file_reporter);
+    BENCHMARK_EXPORT std::size_t
+    RunSpecifiedBenchmarks(BenchmarkReporter* display_reporter,
+                           BenchmarkReporter* file_reporter, std::string spec);
 
-BENCHMARK_EXPORT void SetDefaultTimeUnit(TimeUnit unit);
+    BENCHMARK_EXPORT TimeUnit GetDefaultTimeUnit();
 
-BENCHMARK_EXPORT
-void AddCustomContext(std::string key, std::string value);
+    BENCHMARK_EXPORT void SetDefaultTimeUnit(const TimeUnit unit);
 
-struct ThreadRunnerBase {
-  virtual ~ThreadRunnerBase() {}
-  virtual void RunThreads(const std::function<void(int)>& fn) = 0;
-};
+    BENCHMARK_EXPORT
+    void AddCustomContext(std::string key, std::string value);
 
-using threadrunner_factory =
-    std::function<std::unique_ptr<ThreadRunnerBase>(int)>;
+    struct ThreadRunnerBase
+    {
+        explicit ThreadRunnerBase() = default;
+        virtual ~ThreadRunnerBase() {}
+        virtual void RunThreads(const std::function<void(int)>& fn) = 0;
+    };
 
-namespace internal {
-class BenchmarkFamilies;
-class BenchmarkInstance;
-}  // namespace internal
+    using threadrunner_factory =
+        std::function<std::unique_ptr<ThreadRunnerBase>(int)>;
 
-class BENCHMARK_EXPORT Benchmark {
- public:
-  virtual ~Benchmark();
+    namespace internal
+    {
+        class BenchmarkFamilies;
+        class BenchmarkInstance;
+    } // namespace internal
 
-  Benchmark* Name(const std::string& name);
-  Benchmark* Arg(int64_t x);
-  Benchmark* Unit(TimeUnit unit);
-  Benchmark* Range(int64_t start, int64_t limit);
-  Benchmark* DenseRange(int64_t start, int64_t limit, int step = 1);
-  Benchmark* Args(const std::vector<int64_t>& args);
-  Benchmark* ArgPair(int64_t x, int64_t y) {
-    std::vector<int64_t> args;
-    args.push_back(x);
-    args.push_back(y);
-    return Args(args);
-  }
-  Benchmark* Ranges(const std::vector<std::pair<int64_t, int64_t>>& ranges);
-  Benchmark* ArgsProduct(const std::vector<std::vector<int64_t>>& arglists);
-  Benchmark* ArgName(const std::string& name);
-  Benchmark* ArgNames(const std::vector<std::string>& names);
-  Benchmark* RangePair(int64_t lo1, int64_t hi1, int64_t lo2, int64_t hi2) {
-    std::vector<std::pair<int64_t, int64_t>> ranges;
-    ranges.push_back(std::make_pair(lo1, hi1));
-    ranges.push_back(std::make_pair(lo2, hi2));
-    return Ranges(ranges);
-  }
-  Benchmark* Setup(callback_function&&);
-  Benchmark* Setup(const callback_function&);
-  Benchmark* Teardown(callback_function&&);
-  Benchmark* Teardown(const callback_function&);
-  Benchmark* Apply(const std::function<void(Benchmark* benchmark)>&);
-  Benchmark* RangeMultiplier(int multiplier);
-  Benchmark* MinTime(double t);
-  Benchmark* MinWarmUpTime(double t);
-  Benchmark* Iterations(IterationCount n);
-  Benchmark* Repetitions(int n);
-  Benchmark* ReportAggregatesOnly(bool value = true);
-  Benchmark* DisplayAggregatesOnly(bool value = true);
-  Benchmark* MeasureProcessCPUTime();
-  Benchmark* UseRealTime();
-  Benchmark* UseManualTime();
-  Benchmark* Complexity(BigO complexity = benchmark::oAuto);
-  Benchmark* Complexity(BigOFunc* complexity);
-  Benchmark* ComputeStatistics(const std::string& name,
-                               StatisticsFunc* statistics,
-                               StatisticUnit unit = kTime);
-  Benchmark* Threads(int t);
-  Benchmark* ThreadRange(int min_threads, int max_threads, int mult = 2);
-  Benchmark* DenseThreadRange(int min_threads, int max_threads, int stride = 1);
-  Benchmark* ThreadPerCpu();
-  Benchmark* ThreadRunner(threadrunner_factory&& factory);
+    class BENCHMARK_EXPORT Benchmark
+    {
+    public:
+        virtual ~Benchmark();
 
-  virtual void Run(State& state) = 0;
+        Benchmark* Name(const std::string& name);
+        Benchmark* Arg(const std::int64_t x);
+        Benchmark* Unit(const TimeUnit unit);
+        Benchmark* Range(const std::int64_t start, const std::int64_t limit);
+        Benchmark* DenseRange(const std::int64_t start, const std::int64_t limit,
+                              const int step = 1);
+        Benchmark* Args(const std::vector<std::int64_t>& args);
+        Benchmark* ArgPair(const std::int64_t x, const std::int64_t y)
+        {
+            const std::vector<std::int64_t> args{ x, y };
+            return Args(args);
+        }
+        Benchmark* Ranges(
+            const std::vector<std::pair<std::int64_t, std::int64_t>>& ranges);
+        Benchmark* ArgsProduct(
+            const std::vector<std::vector<std::int64_t>>& arglists);
+        Benchmark* ArgName(const std::string& name);
+        Benchmark* ArgNames(const std::vector<std::string>& names);
+        Benchmark* RangePair(const std::int64_t lo1, const std::int64_t hi1,
+                             const std::int64_t lo2, const std::int64_t hi2)
+        {
+            const std::vector<std::pair<std::int64_t, std::int64_t>> ranges{
+                std::make_pair(lo1, hi1), std::make_pair(lo2, hi2)
+            };
+            return Ranges(ranges);
+        }
+        Benchmark* Setup(callback_function&& setup);
+        Benchmark* Setup(const callback_function& setup);
+        Benchmark* Teardown(callback_function&& teardown);
+        Benchmark* Teardown(const callback_function& teardown);
+        Benchmark* Apply(const std::function<void(Benchmark* benchmark)>& apply);
+        Benchmark* RangeMultiplier(const int multiplier);
+        Benchmark* MinTime(const double t);
+        Benchmark* MinWarmUpTime(const double t);
+        Benchmark* Iterations(const IterationCount n);
+        Benchmark* Repetitions(const int n);
+        Benchmark* ReportAggregatesOnly(const bool value = true);
+        Benchmark* DisplayAggregatesOnly(const bool value = true);
+        Benchmark* MeasureProcessCPUTime();
+        Benchmark* UseRealTime();
+        Benchmark* UseManualTime();
+        Benchmark* Complexity(const BigO complexity = benchmark::oAuto);
+        Benchmark* Complexity(BigOFunc* const complexity);
+        Benchmark* ComputeStatistics(const std::string& name,
+                                     StatisticsFunc* const statistics,
+                                     const StatisticUnit unit = kTime);
+        Benchmark* Threads(const int t);
+        Benchmark* ThreadRange(const int min_threads, const int max_threads,
+                               const int mult = 2);
+        Benchmark* DenseThreadRange(const int min_threads, const int max_threads,
+                                    const int stride = 1);
+        Benchmark* ThreadPerCpu();
+        Benchmark* ThreadRunner(threadrunner_factory&& factory);
 
-  TimeUnit GetTimeUnit() const;
+        virtual void Run(State& state) = 0;
 
- protected:
-  explicit Benchmark(const std::string& name);
-  void SetName(const std::string& name);
+        TimeUnit GetTimeUnit() const;
 
- public:
-  const char* GetName() const;
-  int ArgsCnt() const;
-  const char* GetArgName(int arg) const;
+    protected:
+        explicit Benchmark(const std::string& name);
+        void SetName(const std::string& name);
 
- private:
-  friend class internal::BenchmarkFamilies;
-  friend class internal::BenchmarkInstance;
+    public:
+        const char* GetName() const;
+        int ArgsCnt() const;
+        const char* GetArgName(const int arg) const;
 
-  std::string name_;
-  internal::AggregationReportMode aggregation_report_mode_;
-  std::vector<std::string> arg_names_;
-  std::vector<std::vector<int64_t>> args_;
+    private:
+        friend class internal::BenchmarkFamilies;
+        friend class internal::BenchmarkInstance;
 
-  TimeUnit time_unit_;
-  bool use_default_time_unit_;
+        std::string name_;
+        internal::AggregationReportMode aggregation_report_mode_;
+        std::vector<std::string> arg_names_;
+        std::vector<std::vector<std::int64_t>> args_;
 
-  int range_multiplier_;
-  double min_time_;
-  double min_warmup_time_;
-  IterationCount iterations_;
-  int repetitions_;
-  bool measure_process_cpu_time_;
-  bool use_real_time_;
-  bool use_manual_time_;
-  BigO complexity_;
-  BigOFunc* complexity_lambda_;
-  std::vector<internal::Statistics> statistics_;
-  std::vector<int> thread_counts_;
+        TimeUnit time_unit_;
+        bool use_default_time_unit_;
 
-  callback_function setup_;
-  callback_function teardown_;
+        int range_multiplier_;
+        double min_time_;
+        double min_warmup_time_;
+        IterationCount iterations_;
+        int repetitions_;
+        bool measure_process_cpu_time_;
+        bool use_real_time_;
+        bool use_manual_time_;
+        BigO complexity_;
+        BigOFunc* complexity_lambda_;
+        std::vector<internal::Statistics> statistics_;
+        std::vector<int> thread_counts_;
 
-  threadrunner_factory threadrunner_;
+        callback_function setup_;
+        callback_function teardown_;
 
-  BENCHMARK_DISALLOW_COPY_AND_ASSIGN(Benchmark);
-};
+        threadrunner_factory threadrunner_;
 
-namespace internal {
-typedef BENCHMARK_DEPRECATED_MSG(
-    "Use ::benchmark::Benchmark instead")::benchmark::Benchmark Benchmark;
-typedef BENCHMARK_DEPRECATED_MSG(
-    "Use ::benchmark::threadrunner_factory instead")::benchmark::
-    threadrunner_factory threadrunner_factory;
+        BENCHMARK_DISALLOW_COPY_AND_ASSIGN(Benchmark);
+    };
 
-typedef void(Function)(State&);
+    namespace internal
+    {
+        typedef BENCHMARK_DEPRECATED_MSG(
+            "Use ::benchmark::Benchmark instead")::benchmark::Benchmark Benchmark;
+        typedef BENCHMARK_DEPRECATED_MSG(
+            "Use ::benchmark::threadrunner_factory instead")::benchmark::
+            threadrunner_factory threadrunner_factory;
 
-BENCHMARK_EXPORT ::benchmark::Benchmark* RegisterBenchmarkInternal(
-    std::unique_ptr<::benchmark::Benchmark>);
-BENCHMARK_EXPORT std::map<std::string, std::string>*& GetGlobalContext();
-BENCHMARK_EXPORT void UseCharPointer(char const volatile*);
-BENCHMARK_EXPORT int InitializeStreams();
-BENCHMARK_UNUSED static int stream_init_anchor = InitializeStreams();
-}  // namespace internal
+        using Function = void(State&);
 
-Benchmark* RegisterBenchmark(const std::string& name, internal::Function* fn);
+        BENCHMARK_EXPORT ::benchmark::Benchmark* RegisterBenchmarkInternal(
+            std::unique_ptr<::benchmark::Benchmark> benchmark);
+        BENCHMARK_EXPORT std::map<std::string, std::string>*& GetGlobalContext();
+        BENCHMARK_EXPORT void UseCharPointer(const volatile char* const value);
+        BENCHMARK_EXPORT int InitializeStreams();
+        BENCHMARK_UNUSED static int stream_init_anchor{ InitializeStreams() };
+    } // namespace internal
 
-template <class Lambda>
-Benchmark* RegisterBenchmark(const std::string& name, Lambda&& fn);
+    Benchmark* RegisterBenchmark(const std::string& name, internal::Function* const fn);
 
-BENCHMARK_EXPORT void ClearRegisteredBenchmarks();
+    template <class Lambda>
+    Benchmark* RegisterBenchmark(const std::string& name, Lambda&& fn);
 
-namespace internal {
-class BENCHMARK_EXPORT FunctionBenchmark : public benchmark::Benchmark {
- public:
-  FunctionBenchmark(const std::string& name, Function* func)
-      : Benchmark(name), func_(func) {}
-  void Run(State& st) override;
+    BENCHMARK_EXPORT void ClearRegisteredBenchmarks();
 
- private:
-  Function* func_;
-};
+    namespace internal
+    {
+        class BENCHMARK_EXPORT FunctionBenchmark : public benchmark::Benchmark
+        {
+        public:
+            FunctionBenchmark(const std::string& name, Function* const func)
+                : Benchmark(name), func_{ func } {}
+            void Run(State& st) override;
 
-template <class Lambda>
-class LambdaBenchmark : public benchmark::Benchmark {
- public:
-  void Run(State& st) override { lambda_(st); }
-  template <class OLambda>
-  LambdaBenchmark(const std::string& name, OLambda&& lam)
-      : Benchmark(name), lambda_(std::forward<OLambda>(lam)) {}
+        private:
+            Function* func_;
+        };
 
- private:
-  LambdaBenchmark(LambdaBenchmark const&) = delete;
-  Lambda lambda_;
-};
-}  // namespace internal
+        template <class Lambda>
+        class LambdaBenchmark : public benchmark::Benchmark
+        {
+        public:
+            void Run(State& st) override { lambda_(st); }
+            template <class OLambda>
+            LambdaBenchmark(const std::string& name, OLambda&& lam)
+                : Benchmark(name), lambda_{ std::forward<OLambda>(lam) } {}
 
-inline Benchmark* RegisterBenchmark(const std::string& name,
-                                    internal::Function* fn) {
-  return internal::RegisterBenchmarkInternal(
-      ::benchmark::internal::make_unique<internal::FunctionBenchmark>(name,
-                                                                      fn));
-}
+        private:
+            LambdaBenchmark(const LambdaBenchmark&) = delete;
+            Lambda lambda_;
+        };
+    } // namespace internal
 
-template <class Lambda>
-Benchmark* RegisterBenchmark(const std::string& name, Lambda&& fn) {
-  using BenchType =
-      internal::LambdaBenchmark<typename std::decay<Lambda>::type>;
-  return internal::RegisterBenchmarkInternal(
-      ::benchmark::internal::make_unique<BenchType>(name,
-                                                    std::forward<Lambda>(fn)));
-}
+    inline Benchmark* RegisterBenchmark(const std::string& name,
+                                        internal::Function* const fn)
+    {
+        return internal::RegisterBenchmarkInternal(
+            ::benchmark::internal::make_unique<internal::FunctionBenchmark>(name,
+                                                                            fn));
+    }
 
-template <class Lambda, class... Args>
-Benchmark* RegisterBenchmark(const std::string& name, Lambda&& fn,
-                             Args&&... args) {
-  return benchmark::RegisterBenchmark(
-      name, [=](benchmark::State& st) { fn(st, args...); });
-}
+    template <class Lambda>
+    Benchmark* RegisterBenchmark(const std::string& name, Lambda&& fn)
+    {
+        using BenchType =
+            internal::LambdaBenchmark<typename std::decay<Lambda>::type>;
+        return internal::RegisterBenchmarkInternal(
+            ::benchmark::internal::make_unique<BenchType>(name,
+                                                          std::forward<Lambda>(fn)));
+    }
 
-class Fixture : public Benchmark {
- public:
-  Fixture() : Benchmark("") {}
-  void Run(State& st) override {
-    this->SetUp(st);
-    this->BenchmarkCase(st);
-    this->TearDown(st);
-  }
-  virtual void SetUp(const State&) {}
-  virtual void TearDown(const State&) {}
-  virtual void SetUp(State& st) { SetUp(const_cast<const State&>(st)); }
-  virtual void TearDown(State& st) { TearDown(const_cast<const State&>(st)); }
+    template <class Lambda, class... Args>
+    Benchmark* RegisterBenchmark(const std::string& name, Lambda&& fn,
+                                 Args&&... args)
+    {
+        return benchmark::RegisterBenchmark(
+            name, [=](benchmark::State& st) { fn(st, args...); });
+    }
 
- protected:
-  virtual void BenchmarkCase(State&) = 0;
-};
+    class Fixture : public Benchmark
+    {
+    public:
+        explicit Fixture() : Benchmark("") {}
+        void Run(State& st) override
+        {
+            this->SetUp(st);
+            this->BenchmarkCase(st);
+            this->TearDown(st);
+        }
+        virtual void SetUp(BENCHMARK_UNUSED const State& state)
+        {
+            BENCHMARK_UNUSED_TOUCH(state);
+        }
+        virtual void TearDown(BENCHMARK_UNUSED const State& state)
+        {
+            BENCHMARK_UNUSED_TOUCH(state);
+        }
+        virtual void SetUp(State& st) { SetUp(const_cast<const State&>(st)); }
+        virtual void TearDown(State& st) { TearDown(const_cast<const State&>(st)); }
 
-BENCHMARK_EXPORT
-std::vector<int64_t> CreateRange(int64_t lo, int64_t hi, int multi);
+    protected:
+        virtual void BenchmarkCase(State& state) = 0;
+    };
 
-BENCHMARK_EXPORT
-std::vector<int64_t> CreateDenseRange(int64_t start, int64_t limit, int step);
+    BENCHMARK_EXPORT
+    std::vector<std::int64_t> CreateRange(const std::int64_t lo, const std::int64_t hi,
+                                          const int multi);
 
-}  // namespace benchmark
+    BENCHMARK_EXPORT
+    std::vector<std::int64_t> CreateDenseRange(const std::int64_t start,
+                                               const std::int64_t limit,
+                                               const int step);
+
+} // namespace benchmark
 
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
 
-#endif  // BENCHMARK_BENCHMARK_API_H_
+#endif // BENCHMARK_BENCHMARK_API_H_

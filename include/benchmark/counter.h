@@ -20,62 +20,75 @@
 #pragma warning(disable : 4251)
 #endif
 
-#include <map>
-#include <string>
-
 #include "benchmark/macros.h"
 #include "benchmark/types.h"
 
-namespace benchmark {
+#include <map>
+#include <string>
 
-class BENCHMARK_EXPORT Counter {
- public:
-  enum Flags {
-    kDefaults = 0,
-    kIsRate = 1 << 0,
-    kAvgThreads = 1 << 1,
-    kAvgThreadsRate = kIsRate | kAvgThreads,
-    kIsIterationInvariant = 1 << 2,
-    kIsIterationInvariantRate = kIsRate | kIsIterationInvariant,
-    kAvgIterations = 1 << 3,
-    kAvgIterationsRate = kIsRate | kAvgIterations,
-    kStringifyExponent = 1 << 4,
-    kInvert = 1 << 31
-  };
+namespace benchmark
+{
 
-  enum OneK { kIs1000 = 1000, kIs1024 = 1024 };
+    class BENCHMARK_EXPORT Counter
+    {
+    public:
+        enum Flags
+        {
+            kDefaults = 0,
+            kIsRate = 1 << 0,
+            kAvgThreads = 1 << 1,
+            kAvgThreadsRate = kIsRate | kAvgThreads,
+            kIsIterationInvariant = 1 << 2,
+            kIsIterationInvariantRate = kIsRate | kIsIterationInvariant,
+            kAvgIterations = 1 << 3,
+            kAvgIterationsRate = kIsRate | kAvgIterations,
+            kStringifyExponent = 1 << 4,
+            kInvert = 1 << 31
+        };
 
-  double value;
-  Flags flags;
-  OneK oneK;
+        enum OneK
+        {
+            kIs1000 = 1000,
+            kIs1024 = 1024
+        };
 
-  BENCHMARK_ALWAYS_INLINE
-  Counter(double v = 0., Flags f = kDefaults, OneK k = kIs1000)
-      : value(v), flags(f), oneK(k) {}
+        double value;
+        Flags flags;
+        OneK oneK;
 
-  BENCHMARK_ALWAYS_INLINE operator double const&() const { return value; }
-  BENCHMARK_ALWAYS_INLINE operator double&() { return value; }
-};
+        BENCHMARK_ALWAYS_INLINE
+        Counter(const double v = 0., const Flags f = kDefaults,
+                const OneK k = kIs1000)
+            : value{ v }, flags{ f }, oneK{ k } {}
 
-Counter::Flags inline operator|(const Counter::Flags& LHS,
-                                const Counter::Flags& RHS) {
-  return static_cast<Counter::Flags>(static_cast<int>(LHS) |
-                                     static_cast<int>(RHS));
-}
+        BENCHMARK_ALWAYS_INLINE constexpr operator const double&() const noexcept
+        {
+            return value;
+        }
+        BENCHMARK_ALWAYS_INLINE operator double&() noexcept { return value; }
+    };
 
-using UserCounters = std::map<std::string, Counter>;
+    constexpr Counter::Flags operator|(const Counter::Flags LHS,
+                                       const Counter::Flags RHS) noexcept
+    {
+        return static_cast<Counter::Flags>(static_cast<int>(LHS) |
+                                           static_cast<int>(RHS));
+    }
 
-namespace internal {
-void Finish(UserCounters* l, IterationCount iterations, double cpu_time,
-            double num_threads);
-void Increment(UserCounters* l, UserCounters const& r);
-bool SameNames(UserCounters const& l, UserCounters const& r);
-}  // namespace internal
+    using UserCounters = std::map<std::string, Counter>;
 
-}  // namespace benchmark
+    namespace internal
+    {
+        void Finish(UserCounters* const l, const IterationCount iterations,
+                    const double cpu_time, const double num_threads);
+        void Increment(UserCounters* const l, const UserCounters& r);
+        bool SameNames(const UserCounters& l, const UserCounters& r);
+    } // namespace internal
+
+} // namespace benchmark
 
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
 
-#endif  // BENCHMARK_COUNTER_H_
+#endif // BENCHMARK_COUNTER_H_

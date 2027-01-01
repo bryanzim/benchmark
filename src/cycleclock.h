@@ -21,10 +21,10 @@
 #ifndef BENCHMARK_CYCLECLOCK_H_
 #define BENCHMARK_CYCLECLOCK_H_
 
-#include <cstdint>
-
 #include "benchmark/macros.h"
 #include "internal_macros.h"
+
+#include <cstdint>
 
 // The CycleClock is only available where user space can read a counter that
 // advances with the CPU clock. macOS is excluded because rdtsc runs at a fixed
@@ -48,53 +48,56 @@
 // Therefore, we simply declare __rdtsc ourselves. See also
 // http://connect.microsoft.com/VisualStudio/feedback/details/262047
 #if defined(COMPILER_MSVC) && !defined(_M_IX86)
-extern "C" uint64_t __rdtsc();
+extern "C" std::uint64_t __rdtsc();
 #pragma intrinsic(__rdtsc)
 #endif
 
-namespace benchmark {
-// NOTE: only i386 and x86_64 have been well tested.
-// sparc and ia64 are based on
-//    http://peter.kuscsik.com/wordpress/?p=14
-// with modifications by m3b.  See also
-//    https://setisvn.ssl.berkeley.edu/svn/lib/fftw-3.0.1/kernel/cycle.h
-namespace cycleclock {
-// This should return the number of cycles since power-on.  Thread-safe.
-inline BENCHMARK_ALWAYS_INLINE int64_t Now() {
+namespace benchmark
+{
+    // NOTE: only i386 and x86_64 have been well tested.
+    // sparc and ia64 are based on
+    //    http://peter.kuscsik.com/wordpress/?p=14
+    // with modifications by m3b.  See also
+    //    https://setisvn.ssl.berkeley.edu/svn/lib/fftw-3.0.1/kernel/cycle.h
+    namespace cycleclock
+    {
+        // This should return the number of cycles since power-on.  Thread-safe.
+        [[nodiscard]] inline BENCHMARK_ALWAYS_INLINE std::int64_t Now()
+        {
 #if defined(COMPILER_MSVC) && defined(_M_IX86)
-  // Older MSVC compilers (like 7.x) don't seem to support the
-  // __rdtsc intrinsic properly, so I prefer to use _asm instead
-  // when I know it will work.  Otherwise, I'll use __rdtsc and hope
-  // the code is being compiled with a non-ancient compiler.
-  _asm rdtsc
+            // Older MSVC compilers (like 7.x) don't seem to support the
+            // __rdtsc intrinsic properly, so I prefer to use _asm instead
+            // when I know it will work.  Otherwise, I'll use __rdtsc and hope
+            // the code is being compiled with a non-ancient compiler.
+            _asm rdtsc
 #elif defined(COMPILER_MSVC)
-  return static_cast<int64_t>(__rdtsc());
+            return static_cast<std::int64_t>(__rdtsc());
 #elif defined(__i386__)
-  int64_t ret;
-  __asm__ volatile("rdtsc" : "=A"(ret));
-  return ret;
+            std::int64_t ret;
+            __asm__ volatile("rdtsc" : "=A"(ret));
+            return ret;
 #elif defined(__x86_64__) || defined(__amd64__)
-  uint64_t low, high;
-  __asm__ volatile("rdtsc" : "=a"(low), "=d"(high));
-  return static_cast<int64_t>((high << 32) | low);
+            std::uint64_t low, high;
+            __asm__ volatile("rdtsc" : "=a"(low), "=d"(high));
+            return static_cast<std::int64_t>((high << 32U) | low);
 #elif defined(__sparc__)
-  int64_t tick;
-  asm(".byte 0x83, 0x41, 0x00, 0x00");
-  asm("mov   %%g1, %0" : "=r"(tick));
-  return tick;
+            std::int64_t tick;
+            asm(".byte 0x83, 0x41, 0x00, 0x00");
+            asm("mov   %%g1, %0" : "=r"(tick));
+            return tick;
 #elif defined(__ia64__)
-  int64_t itc;
-  asm("mov %0 = ar.itc" : "=r"(itc));
-  return itc;
+            std::int64_t itc;
+            asm("mov %0 = ar.itc" : "=r"(itc));
+            return itc;
 #elif defined(__hexagon__)
-  uint64_t pcycle;
-  asm volatile("%0 = C15:14" : "=r"(pcycle));
-  return static_cast<int64_t>(pcycle);
+            std::uint64_t pcycle;
+            asm volatile("%0 = C15:14" : "=r"(pcycle));
+            return static_cast<std::int64_t>(pcycle);
 #endif
-}
-}  // end namespace cycleclock
-}  // end namespace benchmark
+        }
+    } // end namespace cycleclock
+} // end namespace benchmark
 
-#endif  // BENCHMARK_HAS_CYCLECLOCK
+#endif // BENCHMARK_HAS_CYCLECLOCK
 
-#endif  // BENCHMARK_CYCLECLOCK_H_
+#endif // BENCHMARK_CYCLECLOCK_H_

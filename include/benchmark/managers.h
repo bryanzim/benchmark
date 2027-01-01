@@ -15,57 +15,67 @@
 #ifndef BENCHMARK_MANAGERS_H_
 #define BENCHMARK_MANAGERS_H_
 
-#include <stdint.h>
-
-#include <limits>
-
 #include "benchmark/macros.h"
 #include "benchmark/state.h"
 #include "benchmark/types.h"
 
-namespace benchmark {
+#include <cstdint>
+#include <limits>
 
-class MemoryManager {
- public:
-  static constexpr int64_t TombstoneValue = std::numeric_limits<int64_t>::max();
+namespace benchmark
+{
 
-  struct Result {
-    constexpr Result()
-        : num_allocs(0),
-          max_bytes_used(0),
-          total_allocated_bytes(TombstoneValue),
-          net_heap_growth(TombstoneValue),
-          memory_iterations(0) {}
+    class MemoryManager
+    {
+    public:
+        static constexpr std::int64_t TombstoneValue =
+            std::numeric_limits<std::int64_t>::max();
 
-    int64_t num_allocs;
-    int64_t max_bytes_used;
-    int64_t total_allocated_bytes;
-    int64_t net_heap_growth;
-    IterationCount memory_iterations;
-  };
+        struct Result
+        {
+            explicit constexpr Result()
+                : num_allocs{ 0 },
+                  max_bytes_used{ 0 },
+                  total_allocated_bytes{ TombstoneValue },
+                  net_heap_growth{ TombstoneValue },
+                  memory_iterations{ 0 } {}
 
-  virtual ~MemoryManager() {}
-  virtual void Start() = 0;
-  virtual void Stop(Result& result) = 0;
-};
+            std::int64_t num_allocs;
+            std::int64_t max_bytes_used;
+            std::int64_t total_allocated_bytes;
+            std::int64_t net_heap_growth;
+            IterationCount memory_iterations;
+        };
 
-BENCHMARK_EXPORT
-void RegisterMemoryManager(MemoryManager* memory_manager);
+        virtual ~MemoryManager() {}
+        virtual void Start() = 0;
+        virtual void Stop(Result& result) = 0;
+    };
 
-class ProfilerManager {
- public:
-  virtual ~ProfilerManager() {}
-  virtual void AfterSetupStart() {}
-  virtual void BeforeTeardownStop() {}
-  virtual void AfterSetupStartWithState(const State&) { AfterSetupStart(); }
-  virtual void BeforeTeardownStopWithState(const State&) {
-    BeforeTeardownStop();
-  }
-};
+    BENCHMARK_EXPORT
+    void RegisterMemoryManager(MemoryManager* const memory_manager);
 
-BENCHMARK_EXPORT
-void RegisterProfilerManager(ProfilerManager* profiler_manager);
+    class ProfilerManager
+    {
+    public:
+        virtual ~ProfilerManager() {}
+        virtual void AfterSetupStart() {}
+        virtual void BeforeTeardownStop() {}
+        virtual void AfterSetupStartWithState(BENCHMARK_UNUSED const State& state)
+        {
+            BENCHMARK_UNUSED_TOUCH(state);
+            AfterSetupStart();
+        }
+        virtual void BeforeTeardownStopWithState(BENCHMARK_UNUSED const State& state)
+        {
+            BENCHMARK_UNUSED_TOUCH(state);
+            BeforeTeardownStop();
+        }
+    };
 
-}  // namespace benchmark
+    BENCHMARK_EXPORT
+    void RegisterProfilerManager(ProfilerManager* const profiler_manager);
 
-#endif  // BENCHMARK_MANAGERS_H_
+} // namespace benchmark
+
+#endif // BENCHMARK_MANAGERS_H_

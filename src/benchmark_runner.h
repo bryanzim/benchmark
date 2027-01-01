@@ -15,113 +15,131 @@
 #ifndef BENCHMARK_RUNNER_H_
 #define BENCHMARK_RUNNER_H_
 
-#include <memory>
-#include <thread>
-#include <vector>
-
 #include "benchmark_api_internal.h"
 #include "perf_counters.h"
 #include "thread_manager.h"
 
-namespace benchmark {
+#include <memory>
+#include <thread>
+#include <vector>
 
-namespace internal {
+namespace benchmark
+{
 
-extern MemoryManager* memory_manager;
-extern ProfilerManager* profiler_manager;
+    namespace internal
+    {
 
-struct RunResults {
-  std::vector<BenchmarkReporter::Run> non_aggregates;
-  std::vector<BenchmarkReporter::Run> aggregates_only;
+        extern MemoryManager* memory_manager;
+        extern ProfilerManager* profiler_manager;
 
-  bool display_report_aggregates_only = false;
-  bool file_report_aggregates_only = false;
-};
+        struct RunResults
+        {
+            std::vector<BenchmarkReporter::Run> non_aggregates;
+            std::vector<BenchmarkReporter::Run> aggregates_only;
 
-struct BENCHMARK_EXPORT BenchTimeType {
-  enum { UNSPECIFIED, ITERS, TIME } tag;
-  union {
-    IterationCount iters;
-    double time;
-  };
-};
+            bool display_report_aggregates_only{ false };
+            bool file_report_aggregates_only{ false };
+        };
 
-BENCHMARK_EXPORT
-BenchTimeType ParseBenchMinTime(const std::string& value);
+        struct BENCHMARK_EXPORT BenchTimeType
+        {
+            enum
+            {
+                UNSPECIFIED,
+                ITERS,
+                TIME
+            } tag;
+            union
+            {
+                IterationCount iters;
+                double time;
+            };
+        };
 
-class BenchmarkRunner {
- public:
-  BenchmarkRunner(const benchmark::internal::BenchmarkInstance& b_,
-                  benchmark::internal::PerfCountersMeasurement* pcm_,
-                  BenchmarkReporter::PerFamilyRunReports* reports_for_family);
+        BENCHMARK_EXPORT
+        [[nodiscard]] BenchTimeType ParseBenchMinTime(const std::string& value);
 
-  int GetNumRepeats() const { return repeats; }
+        class BenchmarkRunner
+        {
+        public:
+            BenchmarkRunner(const benchmark::internal::BenchmarkInstance& b_,
+                            benchmark::internal::PerfCountersMeasurement* const pcm_,
+                            BenchmarkReporter::PerFamilyRunReports* const reports_for_family);
 
-  bool HasRepeatsRemaining() const {
-    return GetNumRepeats() != num_repetitions_done;
-  }
+            [[nodiscard]] constexpr int GetNumRepeats() const noexcept { return repeats; }
 
-  void DoOneRepetition();
+            [[nodiscard]] constexpr bool HasRepeatsRemaining() const noexcept
+            {
+                return GetNumRepeats() != num_repetitions_done;
+            }
 
-  RunResults&& GetResults();
+            void DoOneRepetition();
 
-  BenchmarkReporter::PerFamilyRunReports* GetReportsForFamily() const {
-    return reports_for_family;
-  }
+            [[nodiscard]] RunResults&& GetResults();
 
-  double GetMinTime() const { return min_time; }
+            [[nodiscard]] constexpr BenchmarkReporter::PerFamilyRunReports* GetReportsForFamily()
+                const noexcept
+            {
+                return reports_for_family;
+            }
 
-  bool HasExplicitIters() const { return has_explicit_iteration_count; }
+            [[nodiscard]] constexpr double GetMinTime() const noexcept { return min_time; }
 
-  IterationCount GetIters() const { return iters; }
+            [[nodiscard]] constexpr bool HasExplicitIters() const noexcept
+            {
+                return has_explicit_iteration_count;
+            }
 
- private:
-  RunResults run_results;
+            [[nodiscard]] constexpr IterationCount GetIters() const noexcept { return iters; }
 
-  const benchmark::internal::BenchmarkInstance& b;
-  BenchmarkReporter::PerFamilyRunReports* reports_for_family;
+        private:
+            RunResults run_results;
 
-  BenchTimeType parsed_benchtime_flag;
-  const double min_time;
-  const double min_warmup_time;
-  bool warmup_done;
-  const int repeats;
-  const bool has_explicit_iteration_count;
+            const benchmark::internal::BenchmarkInstance& b;
+            BenchmarkReporter::PerFamilyRunReports* reports_for_family;
 
-  int num_repetitions_done = 0;
+            BenchTimeType parsed_benchtime_flag;
+            const double min_time;
+            const double min_warmup_time;
+            bool warmup_done;
+            const int repeats;
+            const bool has_explicit_iteration_count;
 
-  std::unique_ptr<ThreadRunnerBase> thread_runner;
+            int num_repetitions_done{ 0 };
 
-  IterationCount iters;  // preserved between repetitions!
-  // So only the first repetition has to find/calculate it,
-  // the other repetitions will just use that precomputed iteration count.
+            std::unique_ptr<ThreadRunnerBase> thread_runner;
 
-  PerfCountersMeasurement* const perf_counters_measurement_ptr = nullptr;
+            IterationCount iters; // preserved between repetitions!
+            // So only the first repetition has to find/calculate it,
+            // the other repetitions will just use that precomputed iteration count.
 
-  struct IterationResults {
-    internal::ThreadManager::Result results;
-    IterationCount iters;
-    double seconds;
-  };
-  IterationResults DoNIterations();
+            PerfCountersMeasurement* const perf_counters_measurement_ptr{ nullptr };
 
-  MemoryManager::Result RunMemoryManager(IterationCount memory_iterations);
+            struct IterationResults
+            {
+                internal::ThreadManager::Result results;
+                IterationCount iters;
+                double seconds;
+            };
+            [[nodiscard]] IterationResults DoNIterations();
 
-  void RunProfilerManager(IterationCount profile_iterations);
+            [[nodiscard]] MemoryManager::Result RunMemoryManager(IterationCount memory_iterations);
 
-  IterationCount PredictNumItersNeeded(const IterationResults& i) const;
+            void RunProfilerManager(IterationCount profile_iterations);
 
-  bool ShouldReportIterationResults(const IterationResults& i) const;
+            [[nodiscard]] IterationCount PredictNumItersNeeded(const IterationResults& i) const;
 
-  double GetMinTimeToApply() const;
+            [[nodiscard]] bool ShouldReportIterationResults(const IterationResults& i) const;
 
-  void FinishWarmUp(const IterationCount& i);
+            [[nodiscard]] double GetMinTimeToApply() const;
 
-  void RunWarmUp();
-};
+            void FinishWarmUp(const IterationCount& i);
 
-}  // namespace internal
+            void RunWarmUp();
+        };
 
-}  // end namespace benchmark
+    } // namespace internal
 
-#endif  // BENCHMARK_RUNNER_H_
+} // end namespace benchmark
+
+#endif // BENCHMARK_RUNNER_H_

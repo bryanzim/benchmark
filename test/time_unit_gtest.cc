@@ -1,38 +1,46 @@
 #include "benchmark/benchmark_api.h"
 #include "benchmark/state.h"
-#include "gtest/gtest.h"
 
-namespace benchmark {
-namespace internal {
+#include <gtest/gtest.h>
 
-namespace {
+namespace benchmark
+{
+    namespace internal
+    {
 
-class DummyBenchmark : public benchmark::Benchmark {
- public:
-  DummyBenchmark() : Benchmark("dummy") {}
-  void Run(State& /*state*/) override {}
-};
+        namespace
+        {
 
-TEST(DefaultTimeUnitTest, TimeUnitIsNotSet) {
-  DummyBenchmark benchmark;
-  EXPECT_EQ(benchmark.GetTimeUnit(), kNanosecond);
-}
+            class DummyBenchmark : public benchmark::Benchmark
+            {
+            public:
+                explicit DummyBenchmark() : Benchmark{ "dummy" } {}
+                void Run([[maybe_unused]] State& state) override {}
+            };
 
-TEST(DefaultTimeUnitTest, DefaultIsSet) {
-  DummyBenchmark benchmark;
-  EXPECT_EQ(benchmark.GetTimeUnit(), kNanosecond);
-  SetDefaultTimeUnit(kMillisecond);
-  EXPECT_EQ(benchmark.GetTimeUnit(), kMillisecond);
-}
+            TEST(DefaultTimeUnitTest, TimeUnitIsNotSet)
+            {
+                DummyBenchmark benchmark;
+                EXPECT_EQ(benchmark.GetTimeUnit(), kNanosecond);
+            }
 
-TEST(DefaultTimeUnitTest, DefaultAndExplicitUnitIsSet) {
-  DummyBenchmark benchmark;
-  benchmark.Unit(kMillisecond);
-  SetDefaultTimeUnit(kMicrosecond);
+            TEST(DefaultTimeUnitTest, DefaultIsSet)
+            {
+                DummyBenchmark benchmark;
+                EXPECT_EQ(benchmark.GetTimeUnit(), kNanosecond);
+                SetDefaultTimeUnit(kMillisecond);
+                EXPECT_EQ(benchmark.GetTimeUnit(), kMillisecond);
+            }
 
-  EXPECT_EQ(benchmark.GetTimeUnit(), kMillisecond);
-}
+            TEST(DefaultTimeUnitTest, DefaultAndExplicitUnitIsSet)
+            {
+                DummyBenchmark benchmark;
+                benchmark.Unit(kMillisecond);
+                SetDefaultTimeUnit(kMicrosecond);
 
-}  // namespace
-}  // namespace internal
-}  // namespace benchmark
+                EXPECT_EQ(benchmark.GetTimeUnit(), kMillisecond);
+            }
+
+        } // namespace
+    } // namespace internal
+} // namespace benchmark

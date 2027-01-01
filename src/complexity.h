@@ -18,39 +18,41 @@
 #ifndef COMPLEXITY_H_
 #define COMPLEXITY_H_
 
-#include <string>
-#include <vector>
-
 #include "benchmark/reporter.h"
 #include "benchmark/statistics.h"
 
-namespace benchmark {
+#include <string>
+#include <vector>
 
-// Return a vector containing the bigO and RMS information for the specified
-// list of reports. If 'reports.size() < 2' an empty vector is returned.
-std::vector<BenchmarkReporter::Run> ComputeBigO(
-    const std::vector<BenchmarkReporter::Run>& reports);
+namespace benchmark
+{
 
-// This data structure will contain the result returned by MinimalLeastSq
-//   - coef        : Estimated coefficient for the high-order term as
-//                   interpolated from data.
-//   - rms         : Normalized Root Mean Squared Error.
-//   - complexity  : Scalability form (e.g. oN, oNLogN). In case a scalability
-//                   form has been provided to MinimalLeastSq this will return
-//                   the same value. In case BigO::oAuto has been selected, this
-//                   parameter will return the best fitting curve detected.
+    // Return a vector containing the bigO and RMS information for the specified
+    // list of reports. If 'reports.size() < 2' an empty vector is returned.
+    [[nodiscard]] std::vector<BenchmarkReporter::Run> ComputeBigO(
+        const std::vector<BenchmarkReporter::Run>& reports);
 
-struct LeastSq {
-  LeastSq() : coef(0.0), rms(0.0), complexity(oNone) {}
+    // This data structure will contain the result returned by MinimalLeastSq
+    //   - coef        : Estimated coefficient for the high-order term as
+    //                   interpolated from data.
+    //   - rms         : Normalized Root Mean Squared Error.
+    //   - complexity  : Scalability form (e.g. oN, oNLogN). In case a scalability
+    //                   form has been provided to MinimalLeastSq this will return
+    //                   the same value. In case BigO::oAuto has been selected, this
+    //                   parameter will return the best fitting curve detected.
 
-  double coef;
-  double rms;
-  BigO complexity;
-};
+    struct LeastSq
+    {
+        explicit LeastSq() : coef(0.0), rms(0.0), complexity(oNone) {}
 
-// Function to return an string for the calculated complexity
-std::string GetBigOString(BigO complexity);
+        double coef;
+        double rms;
+        BigO complexity;
+    };
 
-}  // end namespace benchmark
+    // Function to return an string for the calculated complexity
+    [[nodiscard]] std::string GetBigOString(const BigO complexity);
 
-#endif  // COMPLEXITY_H_
+} // end namespace benchmark
+
+#endif // COMPLEXITY_H_

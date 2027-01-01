@@ -8,18 +8,20 @@
 #define ACQUIRE() THREAD_ANNOTATION_ATTRIBUTE_(acquire_capability())
 #define RELEASE() THREAD_ANNOTATION_ATTRIBUTE_(release_capability())
 
-class CAPABILITY("mutex") Mutex {
- public:
-  void lock() ACQUIRE();
-  void unlock() RELEASE();
+class CAPABILITY("mutex") Mutex
+{
+public:
+    void lock() ACQUIRE();
+    void unlock() RELEASE();
 };
 
 void Mutex::lock() ACQUIRE() {}
 void Mutex::unlock() RELEASE() {}
 
-int main() {
-  Mutex m;
-  m.lock();
-  m.unlock();
-  return 0;
+int main()
+{
+    Mutex m{};
+    m.lock();
+    m.unlock();
+    return 0;
 }

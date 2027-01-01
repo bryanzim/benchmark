@@ -1,7 +1,3 @@
-#include <cassert>
-#include <string>
-#include <vector>
-
 #include "benchmark/benchmark_api.h"
 #include "benchmark/managers.h"
 #include "benchmark/registration.h"
@@ -9,76 +5,98 @@
 #include "benchmark/state.h"
 #include "benchmark/utils.h"
 
-namespace {
+#include <cassert>
+#include <cstddef>
+#include <string>
+#include <vector>
 
-class StateProfilerManager : public benchmark::ProfilerManager {
- public:
-  void AfterSetupStartWithState(const benchmark::State& state) override {
-    ++start_called;
-    start_name = state.name();
-  }
+namespace
+{
 
-  void BeforeTeardownStopWithState(const benchmark::State& state) override {
-    ++stop_called;
-    stop_name = state.name();
-  }
+    class StateProfilerManager : public benchmark::ProfilerManager
+    {
+    public:
+        void AfterSetupStartWithState(const benchmark::State& state) override
+        {
+            ++start_called;
+            start_name = state.name();
+        }
 
-  int start_called = 0;
-  int stop_called = 0;
-  std::string start_name;
-  std::string stop_name;
-};
+        void BeforeTeardownStopWithState(const benchmark::State& state) override
+        {
+            ++stop_called;
+            stop_name = state.name();
+        }
 
-class LegacyProfilerManager : public benchmark::ProfilerManager {
- public:
-  void AfterSetupStart() override { ++start_called; }
-  void BeforeTeardownStop() override { ++stop_called; }
+        int start_called{ 0 };
+        int stop_called{ 0 };
+        std::string start_name;
+        std::string stop_name;
+    };
 
-  int start_called = 0;
-  int stop_called = 0;
-};
+    class LegacyProfilerManager : public benchmark::ProfilerManager
+    {
+    public:
+        void AfterSetupStart() override { ++start_called; }
+        void BeforeTeardownStop() override { ++stop_called; }
 
-class NullReporter : public benchmark::BenchmarkReporter {
- public:
-  bool ReportContext(const Context& /*context*/) override { return true; }
-  void ReportRuns(const std::vector<Run>& /*report*/) override {}
-};
+        int start_called{ 0 };
+        int stop_called{ 0 };
+    };
 
-void BM_Profiled(benchmark::State& state) {
-  for (auto _ : state) {
-    benchmark::DoNotOptimize(state.iterations());
-  }
-}
-BENCHMARK(BM_Profiled);
+    class NullReporter : public benchmark::BenchmarkReporter
+    {
+    public:
+        bool ReportContext(
+            [[maybe_unused]] const Context& context) override
+        {
+            return true;
+        }
+        void ReportRuns(
+            [[maybe_unused]] const std::vector<Run>& report) override
+        {
+        }
+    };
 
-}  // namespace
+    void BM_Profiled(benchmark::State& state)
+    {
+        for ([[maybe_unused]] auto _ : state)
+        {
+            benchmark::DoNotOptimize(state.iterations());
+        }
+    }
+    BENCHMARK(BM_Profiled);
 
-int main(int argc, char* argv[]) {
-  benchmark::MaybeReenterWithoutASLR(argc, argv);
-  benchmark::Initialize(&argc, argv);
+} // namespace
 
-  NullReporter null_reporter;
+int main(int argc, char* argv[])
+{
+    benchmark::MaybeReenterWithoutASLR(argc, argv);
+    benchmark::Initialize(&argc, argv);
 
-  StateProfilerManager state_profiler;
-  benchmark::RegisterProfilerManager(&state_profiler);
-  size_t run_count =
-      benchmark::RunSpecifiedBenchmarks(&null_reporter, "BM_Profiled$");
-  benchmark::RegisterProfilerManager(nullptr);
+    NullReporter null_reporter;
 
-  assert(run_count == 1);
-  assert(state_profiler.start_called == 1);
-  assert(state_profiler.stop_called == 1);
-  assert(state_profiler.start_name == "BM_Profiled");
-  assert(state_profiler.stop_name == "BM_Profiled");
+    StateProfilerManager state_profiler;
+    benchmark::RegisterProfilerManager(&state_profiler);
+    std::size_t run_count{
+        benchmark::RunSpecifiedBenchmarks(&null_reporter, "BM_Profiled$")
+    };
+    benchmark::RegisterProfilerManager(nullptr);
 
-  LegacyProfilerManager legacy_profiler;
-  benchmark::RegisterProfilerManager(&legacy_profiler);
-  run_count = benchmark::RunSpecifiedBenchmarks(&null_reporter, "BM_Profiled$");
-  benchmark::RegisterProfilerManager(nullptr);
+    assert(run_count == 1U);
+    assert(state_profiler.start_called == 1);
+    assert(state_profiler.stop_called == 1);
+    assert(state_profiler.start_name == "BM_Profiled");
+    assert(state_profiler.stop_name == "BM_Profiled");
 
-  assert(run_count == 1);
-  assert(legacy_profiler.start_called == 1);
-  assert(legacy_profiler.stop_called == 1);
+    LegacyProfilerManager legacy_profiler;
+    benchmark::RegisterProfilerManager(&legacy_profiler);
+    run_count = benchmark::RunSpecifiedBenchmarks(&null_reporter, "BM_Profiled$");
+    benchmark::RegisterProfilerManager(nullptr);
 
-  return 0;
+    assert(run_count == 1U);
+    assert(legacy_profiler.start_called == 1);
+    assert(legacy_profiler.stop_called == 1);
+
+    return 0;
 }
