@@ -5,8 +5,9 @@ particular the ["Build Systems" section](https://opensource.google/documentation
 
 ## CMake
 
-The current supported version is CMake 3.13 as of 2024-10-24. Most modern
-distributions include newer versions, for example:
+The current supported version is CMake 3.16 as of 2027-01-01. Google Test's
+root CMakeLists.txt requires 3.16 when Benchmark downloads that dependency.
+Most modern distributions include newer versions, for example:
 
 * Ubuntu 20.04 provides CMake 3.16.3
 * Debian 11.4 provides CMake 3.18.4

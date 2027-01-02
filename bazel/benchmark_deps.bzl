@@ -29,8 +29,8 @@ def benchmark_deps():
     if "com_google_googletest" not in native.existing_rules():
         new_git_repository(
             name = "com_google_googletest",
-            remote = "https://github.com/google/googletest.git",
-            tag = "release-1.12.1",
+            commit = "0883ca3508b25af7af8201fdb6e731be828a1086",
+            remote = "https://github.com/bryanzim/googletest.git",
         )
 
     if "nanobind" not in native.existing_rules():

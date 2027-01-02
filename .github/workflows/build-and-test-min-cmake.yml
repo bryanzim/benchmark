@@ -28,7 +28,7 @@ jobs:
 
       - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # latest
         with:
-          cmakeVersion: 3.13.0
+          cmakeVersion: 3.16.0
 
       - name: create build environment
         run: cmake -E make_directory $RUNNER_WORKSPACE/_build
