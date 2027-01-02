@@ -1,5 +1,6 @@
-# Require CMake 3.13. If available, use the policies up to CMake 3.22.
-cmake_minimum_required (VERSION 3.13...3.22)
+# Require CMake 3.16. If available, use the policies up to CMake 3.22.
+# Google Test's root CMakeLists.txt requires 3.16 when tests download it.
+cmake_minimum_required (VERSION 3.16...3.22)
 
 project (benchmark VERSION 1.10.0 LANGUAGES C CXX)
 
